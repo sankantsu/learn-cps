@@ -9,7 +9,7 @@ written *in* the language never need to be rewritten in CPS by hand.
 |-------|---------|-------|
 | 1 | The core language: direct-style evaluator, then CPS evaluator | `test_stage1.py` |
 | 2 | Trampoline: deep recursion in the language, proper tail calls | `test_stage2.py` |
-| 3 | `raise` / `try` | |
+| 3 | `raise` / `try` | `test_stage3.py` |
 | 4 | Generators (`yield`) | |
 | 5 | `amb` / `require` | |
 | 6 | call/cc | |
@@ -96,3 +96,37 @@ requires this, and Python doesn't have it. Your evaluator gets it for free,
 as long as no case wraps `k` in a new continuation that does nothing.
 `test_proper_tail_calls` checks this by measuring memory: the tail-recursive `loop` must stay
 flat, while the non-tail `sum` grows with `n`, as it has to.
+
+## Stage 3: `raise` / `try`
+
+New syntax:
+
+| Syntax | Meaning |
+|--------|---------|
+| `("raise", e)` | evaluate `e` and raise its value (any value: a number, a function, ...) |
+| `("try", body, "e", handler)` | evaluate `body`. If it raises a value, bind it to `e` and evaluate `handler` instead |
+
+Errors the interpreter itself detects (an unbound variable, calling something that
+isn't a function) become language errors too, so a `try` can catch them. Their value is
+up to you, e.g. a message string. The tests don't look at it.
+
+`run()` must turn an error that nobody caught into a Python exception: define
+`class UncaughtError(Exception)` in `interp.py`, with the raised value in its `.value`
+attribute. For built-in errors, its message must say what went wrong, such as the variable's name.
+
+How to build it: lesson 03's second continuation. `eval_k` gets one more parameter, the
+continuation to call when something is raised, and every case passes it along. Then
+think about these:
+
+- What does `raise` do with the normal continuation `k`?
+- Which error continuation does `try` give its body? And the handler: if the handler
+  raises, where does that go?
+- A function's body raises: which `try` catches it? The tests say it's the one that's
+  active when the function is *called*, not the one where it was *written*. Where does a
+  function body get its error continuation from, then?
+- Thunks: calling the error continuation is a continuation call like any other
+  (stage 2's rule). A `raise` at the bottom of 100,000 levels jumps straight to the
+  handler, with no unwinding.
+
+Optional, no tests: how would `evaluate` in `direct.py` do this? It would have to borrow
+Python's own `try`/`except`. In CPS, exceptions are not a feature of the host language.
