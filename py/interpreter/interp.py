@@ -14,9 +14,18 @@ OPS = {
 KEYWORDS = {"if", "let", "letrec", "fn", "call", "try", "raise"}
 
 
+class KontSyntaxError(Exception):
+    pass
+
+
 class UncaughtError(Exception):
     def __init__(self, v):
+        super().__init__(v)
         self.value = v
+
+
+def check_eval_input(expr, env) -> bool:
+    return isinstance(expr, (int, bool, str, tuple)) and isinstance(env, dict)
 
 
 def check_varname(var_name: str) -> bool:
@@ -26,10 +35,50 @@ def check_varname(var_name: str) -> bool:
 
 
 @dataclass
+class KontError:
+    message: str
+
+
+@dataclass
 class Closure:
     params: list
     body: object
     env: dict
+
+
+def apply_op_k(op_name, lhs, rhs, k, fail):
+    assert op_name in OPS
+    if op_name in ("+", "-", "*", "<"):
+        # Both operands should be int
+        if type(lhs) is not int:
+            e = KontError(f"got an unexpected argument {lhs} for an operator {op_name}")
+            return fail(e)
+        if type(rhs) is not int:
+            e = KontError(f"got an unexpected argument {rhs} for an operator {op_name}")
+            return fail(e)
+    elif op_name == "==":
+        # Prevent "1 == True" to be true
+        if type(lhs) != type(rhs):
+            return k(False)
+        # Function comparison gives true only if they are the same object
+        if isinstance(lhs, Closure):
+            return k(lhs is rhs)
+    else:
+        assert False
+    op = OPS[op_name]
+    return k(op(lhs, rhs))
+
+
+def apply_fn_k(fn, args, k, fail):
+    if not isinstance(fn, Closure):
+        e = KontError(f"calling a non-function {fn}")
+        return fail(e)
+    if len(fn.params) != len(args):
+        e = KontError(f"expected {len(fn.params)} arguments, got {len(args)}")
+        return fail(e)
+    return eval_k(
+        fn.body, {**fn.env, **dict(zip(fn.params, args))}, k, fail
+    )
 
 
 def eval_list_k(lst, env, k, fail, elst=()):
@@ -44,9 +93,9 @@ def eval_list_k(lst, env, k, fail, elst=()):
 
 
 def eval_k(expr, env, k, fail):
-    assert isinstance(expr, (int, bool, str, tuple))
-    assert isinstance(env, dict)
-    assert callable(k)
+    assert callable(k) and callable(fail)
+    if not check_eval_input(expr, env):
+        raise KontSyntaxError("Invalid program or environment")
     # Integer
     if isinstance(expr, int) and not isinstance(expr, bool):
         return lambda: k(expr)
@@ -56,27 +105,38 @@ def eval_k(expr, env, k, fail):
     # Variable
     if isinstance(expr, str):
         var_name = expr
-        assert var_name not in OPS
+        if not check_varname(var_name):
+            raise KontSyntaxError(f"Invalid variable name {var_name}")
+        if var_name not in env:
+            e = KontError(f"unbound variable {var_name}")
+            return fail(e)
         return lambda: k(env[var_name])
     # Compound
     if isinstance(expr, tuple):
         e0 = expr[0]
-        assert isinstance(e0, str)
+        if not isinstance(e0, str):
+            raise KontSyntaxError
         # Operator
         if e0 in OPS:
-            assert len(expr) == 3
+            if not len(expr) == 3:
+                raise KontSyntaxError(
+                    f"{len(expr) - 1} arguments given to operator {e0}"
+                )
             op_name = e0
-            op = OPS[op_name]
             return eval_k(
                 expr[1],
                 env,
                 lambda lhs: eval_k(
-                    expr[2], env, lambda rhs: lambda: k(op(lhs, rhs)), fail
+                    expr[2],
+                    env,
+                    lambda rhs: lambda: apply_op_k(op_name, lhs, rhs, k, fail),
+                    fail,
                 ),
                 fail,
             )
 
-        assert e0 in KEYWORDS
+        if e0 not in KEYWORDS:
+            raise KontSyntaxError(f"Unknown keyword: {e0}")
         if e0 == "if":
 
             def cond_k(cond):
@@ -88,7 +148,8 @@ def eval_k(expr, env, k, fail):
             return eval_k(expr[1], env, cond_k, fail)
         if e0 == "let":
             var_name = expr[1]
-            assert check_varname(var_name)
+            if not check_varname(var_name):
+                raise KontSyntaxError(f"Invalid variable name {var_name}")
 
             def resume(e):
                 new_env = env.copy()
@@ -98,7 +159,10 @@ def eval_k(expr, env, k, fail):
             return eval_k(expr[2], env, resume, fail)
         if e0 == "letrec":
             fn_name = expr[1]
-            assert check_varname(fn_name)
+            if not check_varname(fn_name):
+                raise KontSyntaxError(f"Invalid variable name {fn_name}")
+            if not isinstance(expr[2], tuple) or not expr[2] or expr[2][0] != "fn":
+                raise KontSyntaxError("letrec should define a function")
             new_env = env.copy()
 
             def resume(fn):
@@ -122,20 +186,18 @@ def eval_k(expr, env, k, fail):
             # expr[2:]: args
 
             def resume(fn):
-                assert isinstance(fn, Closure)
                 return eval_list_k(
                     expr[2:],
                     env,
-                    lambda args: eval_k(
-                        fn.body, {**fn.env, **dict(zip(fn.params, args))}, k, fail
-                    ),
+                    lambda args: apply_fn_k(fn, args, k, fail),
                     fail,
                 )
 
             return eval_k(expr[1], env, resume, fail)
         if e0 == "try":
             err_name = expr[2]
-            assert isinstance(err_name, str)
+            if not check_varname(err_name):
+                raise KontSyntaxError(f"Invalid variable name {err_name}")
 
             def inner_fail(v):
                 new_env = env.copy()

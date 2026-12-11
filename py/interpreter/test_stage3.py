@@ -1,4 +1,6 @@
 # Stage 3 tests: raise / try. Run from the repo root: uv run pytest -k stage3
+import re
+
 import pytest
 
 import interp
@@ -101,6 +103,33 @@ STAGE3 = [
     # Errors detected by the interpreter itself are language errors too.
     ("built-in error: unbound variable", ("try", "nope", "e", 1), 1),
     ("built-in error: calling a non-function", ("try", ("call", 5), "e", 2), 2),
+    # + - * < take ints only. Python's bool is a subclass of int, but not here.
+    # (Handlers return 99: the body's False or 0 would equal 0 in Python.)
+    ("built-in error: + on a function", ("try", ("+", 1, ("fn", [], 1)), "e", 0), 0),
+    ("built-in error: < on a bool", ("try", ("<", True, 1), "e", 99), 99),
+    ("built-in error: * on a bool", ("try", ("*", 2, False), "e", 99), 99),
+    # == takes any two values and never fails; values of different types are never equal.
+    ("== on an int and a function", ("==", 1, ("fn", [], 1)), False),
+    ("== on an int and a bool", ("==", 1, True), False),
+    ("== on two bools", ("==", False, False), True),
+    (
+        "built-in error: too many arguments",
+        ("try", ("call", ("fn", ["a"], "a"), 1, 2), "e", 0),
+        0,
+    ),
+    # The body never uses `a`, so only an explicit count check notices.
+    (
+        "built-in error: too few arguments",
+        ("try", ("call", ("fn", ["a"], 1)), "e", 0),
+        0,
+    ),
+    # Like Python: the arguments are evaluated first, so their raise wins over
+    # the count check.
+    (
+        "arguments are evaluated before the count check",
+        ("try", ("call", ("fn", [], 1), ("raise", 7)), "e", "e"),
+        7,
+    ),
     ("raise from 100_000 levels deep", ("try", DOWN(100_000), "e", ("+", "e", 1)), 100),
 ]
 
@@ -134,11 +163,16 @@ def test_uncaught(case):
 
 @pytest.mark.parametrize(
     "expr, must_mention",
-    [("nope", "nope"), (("call", 12345), "12345")],
-    ids=["unbound variable", "calling a non-function"],
+    [
+        ("nope", "nope"),
+        (("call", 12345), "12345"),
+        (("+", 1, ("fn", [], 1)), "+"),
+    ],
+    ids=["unbound variable", "calling a non-function", "operator on a wrong type"],
 )
 def test_uncaught_builtin_error_message(expr, must_mention):
     """Uncaught built-in errors become UncaughtError too, and the message says
-    what went wrong (the variable's name, the value that isn't a function)."""
-    with pytest.raises(interp.UncaughtError, match=must_mention):
+    what went wrong (the variable's name, the value that isn't a function,
+    the operator)."""
+    with pytest.raises(interp.UncaughtError, match=re.escape(must_mention)):
         run(expr)

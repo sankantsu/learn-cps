@@ -106,9 +106,17 @@ New syntax:
 | `("raise", e)` | evaluate `e` and raise its value (any value: a number, a function, ...) |
 | `("try", body, "e", handler)` | evaluate `body`. If it raises a value, bind it to `e` and evaluate `handler` instead |
 
-Errors the interpreter itself detects (an unbound variable, calling something that
-isn't a function) become language errors too, so a `try` can catch them. Their value is
-up to you, e.g. a message string. The tests don't look at it.
+Errors the interpreter itself detects become language errors too, so a `try` can catch them:
+
+- an unbound variable
+- calling something that isn't a function
+- calling a function with the wrong number of arguments (checked after the arguments
+  are evaluated, as in Python)
+- `+ - * <` on anything but ints. Bools are not ints here, even though Python's `bool`
+  is a subclass of `int`. `==` takes any two values and never fails; values of
+  different types are never equal.
+
+Their value is up to you, e.g. a message string. The tests don't look at it.
 
 `run()` must turn an error that nobody caught into a Python exception: define
 `class UncaughtError(Exception)` in `interp.py`, with the raised value in its `.value`
