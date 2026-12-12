@@ -11,7 +11,18 @@ OPS = {
     "==": operator.eq,
 }
 
-KEYWORDS = {"if", "let", "letrec", "fn", "call", "try", "raise"}
+KEYWORDS = {
+    "if",
+    "let",
+    "letrec",
+    "fn",
+    "call",
+    "try",
+    "raise",
+    "generator",
+    "yield",
+    "next",
+}
 
 
 class KontSyntaxError(Exception):
@@ -46,6 +57,13 @@ class Closure:
     env: dict
 
 
+@dataclass(eq=False)
+class Generator:
+    on_next: object = None
+    caller_k: object = None
+    fail: object = None
+
+
 def apply_op_k(op_name, lhs, rhs, k, fail):
     assert op_name in OPS
     if op_name in ("+", "-", "*", "<"):
@@ -66,31 +84,30 @@ def apply_op_k(op_name, lhs, rhs, k, fail):
     return k(op(lhs, rhs))
 
 
-def apply_fn_k(fn, args, k, fail):
+def apply_fn_k(fn, args, k, fail, gen):
     if not isinstance(fn, Closure):
         e = KontError(f"calling a non-function {fn}")
         return fail(e)
     if len(fn.params) != len(args):
         e = KontError(f"expected {len(fn.params)} arguments, got {len(args)}")
         return fail(e)
-    return eval_k(
-        fn.body, {**fn.env, **dict(zip(fn.params, args))}, k, fail
-    )
+    return eval_k(fn.body, {**fn.env, **dict(zip(fn.params, args))}, k, fail, gen)
 
 
-def eval_list_k(lst, env, k, fail, elst=()):
+def eval_list_k(lst, env, k, fail, gen, elst=()):
     if not lst:
         return lambda: k(elst)
     x, *rest = lst
 
     def eval_rest_k(x):
-        return eval_list_k(rest, env, k, fail, elst + (x,))
+        return eval_list_k(rest, env, k, fail, gen, elst + (x,))
 
-    return eval_k(x, env, eval_rest_k, fail)
+    return eval_k(x, env, eval_rest_k, fail, gen)
 
 
-def eval_k(expr, env, k, fail):
+def eval_k(expr, env, k, fail, gen):
     assert callable(k) and callable(fail)
+    assert isinstance(gen, (Generator, type(None)))
     if not check_eval_input(expr, env):
         raise KontSyntaxError("Invalid program or environment")
     # Integer
@@ -128,8 +145,10 @@ def eval_k(expr, env, k, fail):
                     env,
                     lambda rhs: lambda: apply_op_k(op_name, lhs, rhs, k, fail),
                     fail,
+                    gen,
                 ),
                 fail,
+                gen,
             )
 
         if e0 not in KEYWORDS:
@@ -138,11 +157,11 @@ def eval_k(expr, env, k, fail):
 
             def cond_k(cond):
                 if cond:
-                    return eval_k(expr[2], env, k, fail)
+                    return eval_k(expr[2], env, k, fail, gen)
                 else:
-                    return eval_k(expr[3], env, k, fail)
+                    return eval_k(expr[3], env, k, fail, gen)
 
-            return eval_k(expr[1], env, cond_k, fail)
+            return eval_k(expr[1], env, cond_k, fail, gen)
         if e0 == "let":
             var_name = expr[1]
             if not check_varname(var_name):
@@ -151,9 +170,9 @@ def eval_k(expr, env, k, fail):
             def resume(e):
                 new_env = env.copy()
                 new_env[var_name] = e
-                return eval_k(expr[3], new_env, k, fail)
+                return eval_k(expr[3], new_env, k, fail, gen)
 
-            return eval_k(expr[2], env, resume, fail)
+            return eval_k(expr[2], env, resume, fail, gen)
         if e0 == "letrec":
             fn_name = expr[1]
             if not check_varname(fn_name):
@@ -165,9 +184,9 @@ def eval_k(expr, env, k, fail):
             def resume(fn):
                 assert isinstance(fn, Closure)
                 new_env[fn_name] = fn
-                return eval_k(expr[3], new_env, k, fail)
+                return eval_k(expr[3], new_env, k, fail, gen)
 
-            return eval_k(expr[2], new_env, resume, fail)
+            return eval_k(expr[2], new_env, resume, fail, gen)
         if e0 == "fn":
             params = expr[1]
             body = expr[2]
@@ -186,11 +205,12 @@ def eval_k(expr, env, k, fail):
                 return eval_list_k(
                     expr[2:],
                     env,
-                    lambda args: apply_fn_k(fn, args, k, fail),
+                    lambda args: apply_fn_k(fn, args, k, fail, gen),
                     fail,
+                    gen,
                 )
 
-            return eval_k(expr[1], env, resume, fail)
+            return eval_k(expr[1], env, resume, fail, gen)
         if e0 == "try":
             err_name = expr[2]
             if not check_varname(err_name):
@@ -199,11 +219,51 @@ def eval_k(expr, env, k, fail):
             def inner_fail(v):
                 new_env = env.copy()
                 new_env[err_name] = v
-                return eval_k(expr[3], new_env, k, fail)
+                return eval_k(expr[3], new_env, k, fail, gen)
 
-            return eval_k(expr[1], env, k, inner_fail)
+            return eval_k(expr[1], env, k, inner_fail, gen)
         if e0 == "raise":
-            return eval_k(expr[1], env, fail, fail)
+            return eval_k(expr[1], env, fail, fail, gen)
+        if e0 == "generator":
+            body = expr[1]
+            g = Generator()
+
+            def finished():
+                e = KontError("generator exhausted")
+                return g.fail(e)
+
+            def exhausted(_v):
+                g.on_next = finished
+                return finished()
+
+            def inner_fail(e):
+                # Error in a generator discards a remaining continuation
+                g.on_next = finished
+                return g.fail(e)
+
+            g.on_next = lambda: eval_k(body, env, exhausted, inner_fail, g)
+            return lambda: k(g)
+        if e0 == "yield":
+
+            def resume(v):
+                if gen is None:
+                    e = KontError("yield outside a generator")
+                    return fail(e)
+                gen.on_next = lambda: k(v)
+                return gen.caller_k(v)
+
+            return eval_k(expr[1], env, resume, fail, gen)
+        if e0 == "next":
+
+            def resume(g):
+                if not isinstance(g, Generator):
+                    e = KontError("next on a non-generator")
+                    return fail(e)
+                g.caller_k = k
+                g.fail = fail
+                return g.on_next()
+
+            return eval_k(expr[1], env, resume, fail, gen)
     assert False
 
 
@@ -213,7 +273,7 @@ def run(expr, env=None):
     def raise_uncaught_error(v):
         raise UncaughtError(v)
 
-    step = eval_k(expr, dict(env or {}), lambda v: v, raise_uncaught_error)
+    step = eval_k(expr, dict(env or {}), lambda v: v, raise_uncaught_error, None)
     while callable(step):
         step = step()
     return step

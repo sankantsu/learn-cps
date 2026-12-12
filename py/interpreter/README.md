@@ -10,7 +10,7 @@ written *in* the language never need to be rewritten in CPS by hand.
 | 1 | The core language: direct-style evaluator, then CPS evaluator | `test_stage1.py` |
 | 2 | Trampoline: deep recursion in the language, proper tail calls | `test_stage2.py` |
 | 3 | `raise` / `try` | `test_stage3.py` |
-| 4 | Generators (`yield`) | |
+| 4 | Generators (`yield`) | `test_stage4.py` |
 | 5 | call/cc | |
 
 ## Files
@@ -137,3 +137,41 @@ think about these:
 
 Optional, no tests: how would `evaluate` in `direct.py` do this? It would have to borrow
 Python's own `try`/`except`. In CPS, exceptions are not a feature of the host language.
+
+## Stage 4: generators
+
+New syntax:
+
+| Syntax | Meaning |
+|--------|---------|
+| `("generator", body)` | a generator value. It remembers the env, like `fn`, but doesn't run `body` yet |
+| `("next", g)` | evaluate `g`, run its body until the next `yield`, and return the yielded value |
+| `("yield", e)` | evaluate `e` and pause the running generator: the `next` that resumed it returns the value. When the generator is resumed, the `yield` expression's own value is the value it yielded |
+
+The rules, mostly Python's:
+
+- When the body returns, the generator is finished. Its value is ignored, and that `next`
+  is a built-in error, like Python's `StopIteration`. So is every later `next`.
+- A `raise` that escapes the body goes to the `try` around the `next` that is running
+  *now*, not the one that started the body. The generator is then finished too.
+- `yield` works like `raise`: it goes to the generator that is running when it happens,
+  even from inside a function the body calls. This makes the generators *stackful*,
+  like Lua's coroutines; Python allows `yield` only directly in a generator's own body.
+- New built-in errors: `next` on something that isn't a generator, and `yield` when no
+  generator is running.
+
+There's no sequencing form, so the tests write "`e`, then `body`" as `("let", "_", e, body)`.
+
+How to build it: lesson 05's `pause`. A paused computation is just a saved continuation.
+Then think about these:
+
+- What does a generator value have to remember between two `next`s? What does it hold
+  before the first one?
+- `yield` has to get back to the pending `next`. Where does it find that `next`'s
+  continuation? It's the same question as "where does `raise` find its `try`" in stage
+  3, and the tests give the same answer: the one that's active now.
+- The body can run across several `next`s, each called from a different place, inside a
+  different `try`. When the body finally returns or raises, which `k` and `fail` should
+  it use? (Three tests fail if the body keeps the first caller's.)
+- Thunks: resuming a generator and yielding are continuation calls like any other
+  (stage 2's rule). One test yields 100,000 times.
