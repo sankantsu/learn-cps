@@ -2,7 +2,7 @@
 
 A project after lessons 01–07. We build an interpreter in stages. Each stage adds one feature.
 The point: once the evaluator is in CPS, features like exceptions,
-generators, `amb` and call/cc each take a few lines in the evaluator. Programs
+generators and call/cc each take a few lines in the evaluator. Programs
 written *in* the language never need to be rewritten in CPS by hand.
 
 | Stage | Feature | Tests |
@@ -11,8 +11,7 @@ written *in* the language never need to be rewritten in CPS by hand.
 | 2 | Trampoline: deep recursion in the language, proper tail calls | `test_stage2.py` |
 | 3 | `raise` / `try` | `test_stage3.py` |
 | 4 | Generators (`yield`) | |
-| 5 | `amb` / `require` | |
-| 6 | call/cc | |
+| 5 | call/cc | |
 
 ## Files
 
