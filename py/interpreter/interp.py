@@ -39,7 +39,7 @@ class KontError:
     message: str
 
 
-@dataclass
+@dataclass(eq=False)
 class Closure:
     params: list
     body: object
@@ -58,11 +58,8 @@ def apply_op_k(op_name, lhs, rhs, k, fail):
             return fail(e)
     elif op_name == "==":
         # Prevent "1 == True" to be true
-        if type(lhs) != type(rhs):
+        if type(lhs) is not type(rhs):
             return k(False)
-        # Function comparison gives true only if they are the same object
-        if isinstance(lhs, Closure):
-            return k(lhs is rhs)
     else:
         assert False
     op = OPS[op_name]
