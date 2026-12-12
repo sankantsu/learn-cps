@@ -11,7 +11,7 @@ written *in* the language never need to be rewritten in CPS by hand.
 | 2 | Trampoline: deep recursion in the language, proper tail calls | `test_stage2.py` |
 | 3 | `raise` / `try` | `test_stage3.py` |
 | 4 | Generators (`yield`) | `test_stage4.py` |
-| 5 | call/cc | |
+| 5 | call/cc | `test_stage5.py` |
 
 ## Files
 
@@ -175,3 +175,45 @@ Then think about these:
   it use? (Three tests fail if the body keeps the first caller's.)
 - Thunks: resuming a generator and yielding are continuation calls like any other
   (stage 2's rule). One test yields 100,000 times.
+
+## Stage 5: call/cc
+
+New syntax:
+
+| Syntax | Meaning |
+|--------|---------|
+| `("call/cc", f)` | evaluate `f`, anything `call` can apply to one argument (a one-parameter function, or a continuation), and call it with the *current continuation* `k`: "the rest of the program after this `call/cc`" |
+
+`k` is a value like any other: it can be passed, returned and stored. Call it with
+`("call", k, v)`:
+
+- The computation that called `k` is abandoned, and the program goes on as if the
+  `call/cc` had returned `v`.
+- If `f` returns normally instead, its value is the `call/cc`'s value.
+- `k` can still be called after its `call/cc` has returned. Then the rest of the program
+  after the `call/cc` runs again (the tests count the runs with a stage 4 generator).
+- A continuation remembers the `try` that was active where it was captured. A `raise`
+  after the jump goes there, not to a `try` around the call.
+- `==` on continuations compares identity, like functions.
+- New built-in errors: calling a continuation with anything but one argument.
+  `call/cc` on a non-function, or on a function that doesn't take one argument, is the
+  same error as `call` would give.
+
+Not covered by the tests: jumping into a generator's body from outside its `next`,
+or out of it. Python has no call/cc to copy from, and Scheme's answer needs more
+machinery than this stage is about.
+
+How to build it: in your evaluator, the current continuation already exists. It's
+the `k` that `eval_k` gets. call/cc only turns it into a value the program can hold.
+
+- What does a continuation value need to remember? Look at what calling `k` in
+  `eval_k` does with `fail` and `gen`: do you need to store them too?
+- Where does calling a continuation go through? `call` already decides what can be
+  applied (stage 3's `apply_fn_k`).
+- What does calling a continuation do with the `k` of the `call` expression?
+  (Compare stage 3: what does `raise` do with its `k`?)
+- Thunks: a jump is a continuation call like any other (stage 2's rule). One test
+  jumps back 100,000 times.
+
+Optional, no tests: `direct.py` can't do this at all, not even by borrowing from
+Python. Python's own stack can be unwound by an exception, but never re-entered.

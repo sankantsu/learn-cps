@@ -22,6 +22,7 @@ KEYWORDS = {
     "generator",
     "yield",
     "next",
+    "call/cc",
 }
 
 
@@ -64,6 +65,11 @@ class Generator:
     fail: object = None
 
 
+@dataclass(eq=False)
+class Continuation:
+    k: object
+
+
 def apply_op_k(op_name, lhs, rhs, k, fail):
     assert op_name in OPS
     if op_name in ("+", "-", "*", "<"):
@@ -85,6 +91,11 @@ def apply_op_k(op_name, lhs, rhs, k, fail):
 
 
 def apply_fn_k(fn, args, k, fail, gen):
+    if isinstance(fn, Continuation):
+        if not len(args) == 1:
+            e = KontError(f"expected 1 argument for a continuation, got {len(args)}")
+            return fail(e)
+        return fn.k(*args)
     if not isinstance(fn, Closure):
         e = KontError(f"calling a non-function {fn}")
         return fail(e)
@@ -262,6 +273,16 @@ def eval_k(expr, env, k, fail, gen):
                 g.caller_k = k
                 g.fail = fail
                 return g.on_next()
+
+            return eval_k(expr[1], env, resume, fail, gen)
+        if e0 == "call/cc":
+
+            def resume(fn):
+                if not isinstance(fn, Closure) and not isinstance(fn, Continuation):
+                    e = KontError("call/cc on a non-function/continuation")
+                    return fail(e)
+                cont = Continuation(k)
+                return apply_fn_k(fn, [cont], k, fail, gen)
 
             return eval_k(expr[1], env, resume, fail, gen)
     assert False
