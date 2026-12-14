@@ -22,7 +22,7 @@ yourself, replace a solution with `raise NotImplementedError` and make the tests
 | `06_backtracking.py` | Call a continuation many times = backtracking search (n-queens) |
 | `07_callcc.py` | call/cc: escape continuations and re-entering a saved continuation |
 | `ex_recap.py`, `ex_final.py` | Optional recap exercises covering all of the above |
-| `interpreter/` | Project: a CPS interpreter for a tiny language, built in stages ([README](py/interpreter/README.md)) |
+| `kont/` | Project: Kont, a tiny language with a CPS interpreter, built in stages ([README](py/kont/README.md)) |
 
 ## JavaScript (`js/`): run with `node js/<file>`
 

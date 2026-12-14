@@ -1,4 +1,4 @@
-# A CPS interpreter for a tiny language
+# Kont: a CPS interpreter for a tiny language
 
 A project after lessons 01–07. We build an interpreter in stages. Each stage adds one feature.
 The point: once the evaluator is in CPS, features like exceptions,
@@ -25,6 +25,8 @@ Run the tests from the repository root with `uv run pytest`, or with plain `pyte
 if you have it installed. Add `-k stage1` to run one stage.
 Each finished stage is tagged in git (`stage1`, `stage2`, ...), so
 `git diff stage1 stage2 -- py/interpreter/interp.py` shows what a feature cost.
+(The directory was called `py/interpreter/` until it was renamed to `py/kont/`;
+the stage tags use the old path.)
 
 ## The language
 
