@@ -25,8 +25,7 @@ Run the tests from the repository root with `uv run pytest`, or with plain `pyte
 if you have it installed. Add `-k stage1` to run one stage.
 Each finished stage is tagged in git (`stage1`, `stage2`, ...), so
 `git diff stage1 stage2 -- py/interpreter/interp.py` shows what a feature cost.
-(The directory was called `py/interpreter/` until it was renamed to `py/kont/`;
-the stage tags use the old path.)
+(The stage tags predate the move to `kont/`: they use the old path, `py/interpreter/`.)
 
 ## The language
 

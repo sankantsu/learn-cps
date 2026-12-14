@@ -22,12 +22,14 @@ yourself, replace a solution with `raise NotImplementedError` and make the tests
 | `06_backtracking.py` | Call a continuation many times = backtracking search (n-queens) |
 | `07_callcc.py` | call/cc: escape continuations and re-entering a saved continuation |
 | `ex_recap.py`, `ex_final.py` | Optional recap exercises covering all of the above |
-| `kont/` | Project: Kont, a tiny language with a CPS interpreter, built in stages ([README](py/kont/README.md)) |
 
 ## JavaScript (`js/`): run with `node js/<file>`
 
 Lessons 01–06 in JavaScript (`01-basics.js` … `06-backtracking.js`), same ideas as above.
 
-## Interpreter tests
+## Project: Kont (`kont/`)
 
-`uv run pytest` from the repository root (or `pip install pytest && pytest`).
+Kont, a tiny language with a CPS interpreter in Python, built in stages
+after the Python lessons ([README](kont/README.md)).
+
+Run its tests with `uv run pytest` from the repository root (or `pip install pytest && pytest`).
