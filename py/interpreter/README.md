@@ -33,6 +33,7 @@ There's no parser: a program is a Python value, an AST written as nested tuples.
 | Syntax | Meaning |
 |--------|---------|
 | `5`, `True` | literal (int or bool) |
+| `()` | unit: the value of an expression with nothing useful to return. Evaluates to the Python value `()` |
 | `"x"` | variable reference |
 | `("+", a, b)` | also `"-"`, `"*"`, `"<"`, `"=="`; both sides evaluated, left first |
 | `("if", c, t, e)` | evaluate `c`, then evaluate *only* `t` or *only* `e` |

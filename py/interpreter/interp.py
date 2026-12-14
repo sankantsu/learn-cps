@@ -127,6 +127,9 @@ def eval_k(expr, env, k, fail, gen):
     # Bool
     if isinstance(expr, bool):
         return lambda: k(expr)
+    # Unit
+    if expr == ():
+        return lambda: k(expr)
     # Variable
     if isinstance(expr, str):
         var_name = expr
