@@ -9,5 +9,5 @@ dependencies = []
 dev = ["pytest>=8"]
 
 [tool.pytest.ini_options]
-testpaths = ["kont"]
-pythonpath = ["kont"]
+testpaths = ["kont", "kont-h"]
+pythonpath = ["kont", "kont-h"]

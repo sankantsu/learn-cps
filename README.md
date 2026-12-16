@@ -33,4 +33,9 @@ Lessons 01–06 in JavaScript (`01-basics.js` … `06-backtracking.js`), same id
 Kont, a tiny language with a CPS interpreter in Python, built in stages
 after the Python lessons ([README](kont/README.md)).
 
-Run its tests with `uv run pytest` from the repository root (or `pip install pytest && pytest`).
+## Project: Kont-H (`kont-h/`)
+
+Kont with effect handlers instead of built-in exceptions, generators and call/cc
+([README](kont-h/README.md)).
+
+Run the tests of both with `uv run pytest` from the repository root (or `pip install pytest && pytest`).
