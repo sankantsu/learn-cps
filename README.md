@@ -21,6 +21,7 @@ yourself, replace a solution with `raise NotImplementedError` and make the tests
 | `05_pause_and_resume.py` | Store a continuation to pause and resume later = coroutines, generators |
 | `06_backtracking.py` | Call a continuation many times = backtracking search (n-queens) |
 | `07_callcc.py` | call/cc: escape continuations and re-entering a saved continuation |
+| `08_delimited.py` | Delimited continuations: shift/reset, and the metacontinuation as an explicit stack |
 | `ex_recap.py`, `ex_final.py` | Optional recap exercises covering all of the above |
 
 ## JavaScript (`js/`): run with `node js/<file>`
