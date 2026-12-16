@@ -40,9 +40,8 @@ or `solution.py` from their own folder.
 
 | Folder | What it is |
 |------|------|
-| `extra/lesson02b`, `extra/lesson02c` | Practice: converting direct style to CPS, step by step |
-| `extra/lesson03b` | Watch a trampoline run, one step at a time (examples only) |
-| `extra/lesson03c` | Continuations → classes → an explicit stack → a plain loop (examples only) |
+| `extra/lesson02b` | Practice: write CPS by hand, then convert direct style to CPS with a recipe |
+| `extra/lesson03b` | Continuations → classes → an explicit stack → a plain loop (examples only) |
 | `extra/async-js` | Callbacks → promises → async/await, side by side, in JavaScript (`node examples.js`; no tests) |
 | `extra/recap`, `extra/final` | Optional recap exercises covering lessons 01–06 |
 

@@ -56,7 +56,8 @@ print(first_long_word(["a", "b"]))                          # (None, ['a', 'b'])
 # This is a "non-local return": return from an OUTER function, from inside an
 # inner one. Ruby/Kotlin/Smalltalk have it built in (`return` inside a block).
 
-# This is the "exception" approach from lesson 05, B, given a name. It's ONE-SHOT and
+# It's the `exit` continuation from lesson 02, but captured instead of passed in by hand,
+# and built on an exception here because this code is direct style. It's ONE-SHOT and
 # OUTWARD-ONLY: after call_ec returns, `escape` is useless, because the frames
 # it would jump into are gone. Calling it later just raises an error.
 

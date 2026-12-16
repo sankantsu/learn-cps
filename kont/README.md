@@ -68,7 +68,7 @@ closure remembers the env where its `fn` was evaluated, not the env where it's c
   on the kind of expression. Write it in ANF (name every recursive result) so
   step B is mechanical.
 - **Step B:** `eval_k(expr, env, k)` in CPS (`kont.py`): the same cases, converted with the
-  recipe from lesson 02c. The interesting cases are `call` (evaluating a *list* of arguments in
+  recipe from lesson 02b. The interesting cases are `call` (evaluating a *list* of arguments in
   CPS) and applying a closure. `eval_k` must never fall back to the direct-style evaluator.
 
 Without a trampoline, every step of the CPS evaluator is a nested Python call,

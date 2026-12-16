@@ -1,7 +1,7 @@
 # Recap exercises (optional): one per concept, before the CPS interpreter
 # Run the tests: python3 test.py
 #
-#   Ex 1  ANF → CPS conversion, two recursive calls    (lessons 01, 02c, 03)
+#   Ex 1  ANF → CPS conversion, two recursive calls    (lessons 01, 02b, 03)
 #   Ex 2  two continuations: ok / fail                 (lesson 02)
 #   Ex 3  trampoline for mutual recursion              (lesson 03)
 #   Ex 4  parking continuations in a scheduler         (lesson 04)
@@ -55,7 +55,7 @@ def call_ec(f):
 # (left, right). depth(leaf) = 0, depth((l, r)) = 1 + max(depth(l), depth(r)).
 #   tree_depth(((1, 2), 3)) == 2
 # Step A: write tree_depth in ANF (every call result named, no nested calls).
-# Step B: convert to tree_depth_k(tree, k) with the recipe from 02c.
+# Step B: convert to tree_depth_k(tree, k) with the recipe from 02b.
 
 def tree_depth(tree):
     raise NotImplementedError

@@ -1,63 +1,169 @@
-# 03b — What do the thunks look like? Trace the trampoline step by step.
-# Run: python3 examples.py [n]
+# 03b — From closures to a loop: the trampolined total_t, three ways
+# Run: python3 examples.py
 #
-# This is your v2 fib_t, but each lambda is replaced by a tiny class that
-# does the same thing AND can print itself. One class per lambda:
-#
-#   def fib_t(n, k):
-#       if n < 2: return lambda: k(n)                         -> Apply(k, n)
-#       return lambda: fib_t(n - 1,                           -> CallFib(n - 1, ...)
-#                      lambda lhs: fib_t(n - 2,               -> AfterLhs(n, k)
-#                      lambda rhs: lambda: k(lhs + rhs)))     -> AfterRhs(lhs, k) -> Apply(...)
-#
-# Continuations print as "the expression waiting for a value", with □ marking
-# the hole the value goes into. E.g. "□ + fib(2)" = "give me fib(3), then I'll
-# compute fib(2) and add them".
-import sys
+# The same computation as total_t in lesson 03, rewritten step by step:
+#   v1: every lambda becomes a small class (so each step can print itself)
+#   v2: the continuation becomes a Python list of frames (an explicit stack)
+#   v3: the frames only hold a number, so the classes go away: a plain loop
+# Turning lambdas into data like this is called defunctionalization.
 
-# ---------- continuations (the "lambda result: ..." functions) ----------
-class Done:                       # lambda r: r
-    def __call__(self, v): return v
-    def chain(self): return ["done"]
 
-class AfterLhs:                   # lambda lhs: fib_t(n - 2, lambda rhs: ...)
-    def __init__(self, n, k): self.n, self.k = n, k
-    def __call__(self, lhs): return fib_t(self.n - 2, AfterRhs(lhs, self.k))
-    def chain(self): return [f"□ + fib({self.n - 2})"] + self.k.chain()
+# --- v1: one class per lambda in total_t
+class Apply:
+    def __init__(self, k, v):
+        self._k = k
+        self._v = v
 
-class AfterRhs:                   # lambda rhs: lambda: k(lhs + rhs)
-    def __init__(self, lhs, k): self.lhs, self.k = lhs, k
-    def __call__(self, rhs): return Apply(self.k, self.lhs + rhs)
-    def chain(self): return [f"{self.lhs} + □"] + self.k.chain()
+    def __call__(self):
+        print(f"{self}()")
+        return self._k(self._v)
 
-# ---------- thunks (the zero-argument "lambda: ..." steps) ----------
-class CallFib:                    # lambda: fib_t(n, k)
-    def __init__(self, n, k): self.n, self.k = n, k
-    def __call__(self): return fib_t(self.n, self.k)
-    def __str__(self): return f"compute fib({self.n})"
+    def __str__(self):
+        return f"Apply<{self._k}, {self._v}>"
 
-class Apply:                      # lambda: k(v)
-    def __init__(self, k, v): self.k, self.v = k, v
-    def __call__(self): return self.k(self.v)
-    def __str__(self): return f"deliver {self.v}"
 
-def fib_t(n, k):
-    if n < 2:
-        return Apply(k, n)
-    return CallFib(n - 1, AfterLhs(n, k))
+class Total:
+    def __init__(self, n, k):
+        self._n = n
+        self._k = k
 
-# ---------- a trampoline that prints every step ----------
-def traced_trampoline(step):
+    def __call__(self):
+        print(f"{self}()")
+        if self._n == 0:
+            return Apply(self._k, 0)
+        else:
+            return Total(self._n - 1, AfterTotal(self._n, self._k))
+
+    def __str__(self):
+        return f"Total<{self._n}, {self._k}>"
+
+
+class AfterTotal:
+    def __init__(self, n, k):
+        self._n = n
+        self._k = k
+
+    def __call__(self, r):
+        print(f"{self}({r})")
+        return Apply(self._k, r + self._n)
+
+    def __str__(self):
+        return f"AfterTotal<{self._n}, {self._k}>"
+
+
+class Id:
+    def __call__(self, r):
+        return r
+
+    def __str__(self):
+        return "Id"
+
+
+def trampoline_trace(step):
     i = 0
     while callable(step):
-        stack = " → ".join(step.k.chain())
-        print(f"{i:>3}  {str(step):<16} then: {stack}")
+        print("-" * 40)
+        print(f"step {i}: {step}")
         step = step()
         i += 1
-    print(f"{i:>3}  result = {step}")
+    print("-" * 40)
+    print(f"step {i}: {step}")
     return step
 
-n = int(sys.argv[1]) if len(sys.argv) > 1 else 4
-print(f"fib({n}), one line per trampoline step\n")
-print(f"{'step':>4} {'thunk':<16} continuation chain (innermost first)")
-traced_trampoline(CallFib(n, Done()))
+
+N = 5
+print("cps+trampoline:", trampoline_trace(Total(N, Id())))
+
+
+# --- Tracing v2: continuation = a Python list of frames (top = last element)
+#
+# Compared with v1, only three things change:
+#   - AfterTotal no longer stores `k`: "the next continuation" is now just
+#     the frame BELOW it in the list.
+#   - wrapping   AfterTotal(n, k)   becomes   stack.append(AfterTotal(n))   (push)
+#   - calling    k(v)               becomes   stack.pop()(v, stack)         (pop)
+
+class Apply:                      # v1: lambda: k(v)
+    def __init__(self, stack, v):
+        self._stack = stack
+        self._v = v
+
+    def __call__(self):
+        frame = self._stack.pop()           # the innermost continuation...
+        return frame(self._v, self._stack)  # ...gets the value (and the rest of the stack)
+
+    def __str__(self):
+        return f"Apply<{self._v}>"
+
+
+class Total:                      # v1: lambda: total_t(n, k)
+    def __init__(self, n, stack):
+        self._n = n
+        self._stack = stack
+
+    def __call__(self):
+        if self._n == 0:
+            return Apply(self._stack, 0)
+        self._stack.append(AfterTotal(self._n))   # push instead of wrapping k
+        return Total(self._n - 1, self._stack)
+
+    def __str__(self):
+        return f"Total<{self._n}>"
+
+
+class AfterTotal:                 # v1: lambda r: lambda: k(n + r)  -- but no k!
+    def __init__(self, n):
+        self._n = n
+
+    def __call__(self, r, stack):
+        print(f"    AfterTotal<{self._n}>({r})")
+        return Apply(stack, r + self._n)
+
+    def __str__(self):
+        return f"AfterTotal<{self._n}>"
+
+
+class Id:                         # v1: lambda r: r
+    def __call__(self, r, stack):
+        return r
+
+    def __str__(self):
+        return "Id"
+
+
+def trampoline_trace_v2(step, stack):
+    i = 0
+    while callable(step):
+        print("-" * 40)
+        print(f"step {i}: {str(step):<12} stack: [{', '.join(map(str, stack))}]")
+        step = step()
+        i += 1
+    print("-" * 40)
+    print(f"step {i}: {step}")
+    return step
+
+
+N = 5
+stack = [Id()]
+print("cps+trampoline (list stack):", trampoline_trace_v2(Total(N, stack), stack))
+
+
+# --- v3: the frames only hold a number, so drop the classes entirely.
+#
+# Every AfterTotal frame is just "n, waiting to be added". So the stack can be
+# a list of ints, and the two thunk kinds become two phases of a plain loop:
+#   Total  (compute) phase: push n, go to n - 1         -> going DOWN
+#   Apply  (deliver) phase: pop a frame, add it to v    -> coming back UP
+# Id at the bottom == "stack is empty, v is the answer".
+
+def total_loop(n):
+    stack = []
+    while n > 0:              # Total: push a frame, recurse on n - 1
+        stack.append(n)
+        n -= 1
+    v = 0                     # Total<0>: base case -> Apply(stack, 0)
+    while stack:              # Apply: pop frame, run AfterTotal (v + n)
+        v = v + stack.pop()
+    return v                  # stack empty == reached Id
+
+print("explicit stack loop:", total_loop(N), " and for 100_000:", total_loop(100_000))

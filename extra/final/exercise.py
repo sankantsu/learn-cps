@@ -1,7 +1,7 @@
 # Final exercises (optional): the two hardest ideas, one more time
 # Run the tests: python3 test.py
 #
-#   Ex A  recursive data + ok/fail continuations + rebuilding (lessons 02, 02b, 02c)
+#   Ex A  recursive data + ok/fail continuations + rebuilding (lessons 02, 02b)
 #   Ex B  full-CPS search with "ask for the next answer" + trampoline (lessons 03, 05)
 #
 # Replace each `raise NotImplementedError` with your code. As before, write the
