@@ -1,28 +1,39 @@
-# 05 — A continuation is a value: store it, call it later = pause/resume — exercise
+# 05 — Call a continuation MORE THAN ONCE = backtracking search — exercise
 # Run the tests: python3 test.py
 # (The lesson itself is examples.py.)
 
 # ---------- given: from examples.py ----------
-from collections import deque
+def choose(options, k):          # run the rest of the program once per option
+    for x in options:
+        k(x)
 
-ready = deque()
-
-def pause(k):            # "yield": don't continue now; park my continuation
-    ready.append(k)
-
-def run():
-    while ready:
-        ready.popleft()()
+def require(cond, k):
+    if cond:
+        k()
 
 
-# EXERCISE: add a `sleep(ticks, k)` and make B sleep 2 ticks per step
-# (instead of a plain pause). A "tick" = one trip through the ready queue,
-# i.e. the other tasks get that many extra turns before k runs.
-#   Part 1: write sleep using only `pause` (no scheduler changes needed).
-#           B should then advance about once per three steps of A.
-#   Part 2 (optional): real event loops don't busy-wait. Change the scheduler
-#           so sleepers wait OUTSIDE the ready queue with a wake-up time,
-#           and run() keeps going while anything is ready OR sleeping.
+# EXERCISE: solve 4-queens (or SEND + MORE = MONEY) using `choose` and `require`.
+# Add an `exit` continuation (from 02) so you can stop at the first solution.
+#
+# Write these two functions (test.py covers n-queens only):
+#
+#   queens_k(n, k)
+#       Call k(solution) once for EVERY solution, in any order.
+#       solution = tuple of length n, solution[row] = column of that row's queen.
+#       e.g. for n=4: k((1, 3, 0, 2)) and k((2, 0, 3, 1))
+#
+#   first_queens_k(n, found, not_found)
+#       Call found(solution) exactly once with the first solution you find,
+#       or not_found() exactly once if there is none, and STOP searching
+#       as soon as one is found.
+#
+# Tip: `require` the queen is safe right after choosing each row's column,
+# not only at the end — otherwise n=8 tries 8^8 = 16 million boards.
 
-def sleep(ticks, k):
+
+def queens_k(n, k):
+    ...  # your code here
+
+
+def first_queens_k(n, found, not_found):
     ...  # your code here

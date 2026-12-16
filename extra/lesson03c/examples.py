@@ -1,7 +1,7 @@
-# 04c — From closures to a loop: the trampolined total_t, three ways
+# 03c — From closures to a loop: the trampolined total_t, three ways
 # Run: python3 examples.py
 #
-# The same computation as total_t in lesson 04, rewritten step by step:
+# The same computation as total_t in lesson 03, rewritten step by step:
 #   v1: every lambda becomes a small class (so each step can print itself)
 #   v2: the continuation becomes a Python list of frames (an explicit stack)
 #   v3: the frames only hold a number, so the classes go away: a plain loop

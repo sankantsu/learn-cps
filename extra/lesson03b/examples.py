@@ -1,4 +1,4 @@
-# 04b — What do the thunks look like? Trace the trampoline step by step.
+# 03b — What do the thunks look like? Trace the trampoline step by step.
 # Run: python3 examples.py [n]
 #
 # This is your v2 fib_t, but each lambda is replaced by a tiny class that

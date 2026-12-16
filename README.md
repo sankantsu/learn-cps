@@ -28,26 +28,23 @@ or `solution.py` from their own folder.
 
 | Folder | Idea |
 |------|------|
-| `lesson01` | A function takes an extra argument `k` and calls it instead of returning |
-| `lesson02` | Callbacks → futures → async/await are all CPS |
-| `lesson03` | Two continuations = exceptions; skipping one = early exit |
-| `lesson04` | Trampolines; the continuation chain is the call stack |
-| `lesson05` | Store a continuation to pause and resume later = coroutines, generators |
-| `lesson06` | Call a continuation many times = backtracking search (n-queens) |
-| `lesson07` | call/cc: escape continuations and re-entering a saved continuation |
-| `lesson08` | Delimited continuations: shift/reset, and the metacontinuation as an explicit stack |
-
-Lesson 02's `solution.py` was written by Claude: my own solution was in the JavaScript
-version of the lessons, since removed.
+| `lesson01` | A function takes an extra argument `k` and calls it instead of returning (and why callbacks, futures and async/await are CPS too) |
+| `lesson02` | Two continuations = exceptions; skipping one = early exit |
+| `lesson03` | Trampolines; the continuation chain is the call stack |
+| `lesson04` | Store a continuation to pause and resume later = coroutines, generators |
+| `lesson05` | Call a continuation many times = backtracking search (n-queens) |
+| `lesson06` | call/cc: escape continuations and re-entering a saved continuation |
+| `lesson07` | Delimited continuations: shift/reset, and the metacontinuation as an explicit stack |
 
 ## Extras (`extra/`)
 
 | Folder | What it is |
 |------|------|
-| `extra/lesson03b`, `extra/lesson03c` | Practice: converting direct style to CPS, step by step |
-| `extra/lesson04b` | Watch a trampoline run, one step at a time (examples only) |
-| `extra/lesson04c` | Continuations → classes → an explicit stack → a plain loop (examples only) |
-| `extra/recap`, `extra/final` | Optional recap exercises covering lessons 01–07 |
+| `extra/lesson02b`, `extra/lesson02c` | Practice: converting direct style to CPS, step by step |
+| `extra/lesson03b` | Watch a trampoline run, one step at a time (examples only) |
+| `extra/lesson03c` | Continuations → classes → an explicit stack → a plain loop (examples only) |
+| `extra/async-js` | Callbacks → promises → async/await, side by side, in JavaScript (`node examples.js`; no tests) |
+| `extra/recap`, `extra/final` | Optional recap exercises covering lessons 01–06 |
 
 ## Project: Kont (`kont/`)
 

@@ -1,13 +1,13 @@
 # Recap exercises (optional): one per concept, before the CPS interpreter
 # Run the tests: python3 test.py
 #
-#   Ex 1  ANF → CPS conversion, two recursive calls    (lessons 01, 03c, 04)
-#   Ex 2  two continuations: ok / fail                 (lesson 03)
-#   Ex 3  trampoline for mutual recursion              (lesson 04)
-#   Ex 4  parking continuations in a scheduler         (lesson 05)
-#   Ex 5  backtracking with choose / require           (lesson 06)
-#   Ex 6  escape continuation out of a callback        (lesson 07)
-#   Ex 7  (bonus) continuation → explicit stack loop   (lesson 04, v2/v3)
+#   Ex 1  ANF → CPS conversion, two recursive calls    (lessons 01, 02c, 03)
+#   Ex 2  two continuations: ok / fail                 (lesson 02)
+#   Ex 3  trampoline for mutual recursion              (lesson 03)
+#   Ex 4  parking continuations in a scheduler         (lesson 04)
+#   Ex 5  backtracking with choose / require           (lesson 05)
+#   Ex 6  escape continuation out of a callback        (lesson 06)
+#   Ex 7  (bonus) continuation → explicit stack loop   (lesson 03, v2/v3)
 #
 # Each exercise is independent. Replace `raise NotImplementedError` with your
 # code; test.py says PASS/FAIL per exercise.
@@ -55,7 +55,7 @@ def call_ec(f):
 # (left, right). depth(leaf) = 0, depth((l, r)) = 1 + max(depth(l), depth(r)).
 #   tree_depth(((1, 2), 3)) == 2
 # Step A: write tree_depth in ANF (every call result named, no nested calls).
-# Step B: convert to tree_depth_k(tree, k) with the recipe from 03c.
+# Step B: convert to tree_depth_k(tree, k) with the recipe from 02c.
 
 def tree_depth(tree):
     raise NotImplementedError
@@ -137,7 +137,7 @@ def first_over(tree, limit):
 
 # ======================= Ex 7 (bonus): explicit stack =======================
 # tree_depth_loop(tree): same result as tree_depth, but with NO recursion and
-# NO trampoline: a while loop and a Python list as the stack (lesson 04 v2/v3).
+# NO trampoline: a while loop and a Python list as the stack (lesson 03 v2/v3).
 # The tests run it on a tree 100_000 levels deep.
 # Hint: start from your tree_depth_k. What does each continuation remember?
 #       Turn each kind of continuation into a tagged tuple on the stack.

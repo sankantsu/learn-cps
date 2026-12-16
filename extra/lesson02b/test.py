@@ -1,4 +1,4 @@
-# 03b — Extra exercise: sum a nested tree, fail fast on bad data — tests
+# 02b — Extra exercise: sum a nested tree, fail fast on bad data — tests
 # Run: python3 test.py              tests exercise.py
 #      python3 test.py --solution   tests solution.py
 import importlib

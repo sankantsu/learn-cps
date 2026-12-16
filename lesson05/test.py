@@ -1,4 +1,4 @@
-# 05 — A continuation is a value: store it, call it later = pause/resume — tests
+# 05 — Call a continuation MORE THAN ONCE = backtracking search — tests
 # Run: python3 test.py              tests exercise.py
 #      python3 test.py --solution   tests solution.py
 import importlib
@@ -9,79 +9,77 @@ _module = importlib.import_module("solution" if "--solution" in sys.argv[1:] els
 globals().update({k: v for k, v in vars(_module).items() if not k.startswith("__")})
 
 # ---------------------------------------------------------------------------
-# Tests for the exercise. They use your `pause`, `sleep` and `run`, with their
-# own tiny tasks that write to a log instead of printing.
-# Set PART2 = True once you've done part 2 (with part 1's busy-waiting sleep,
-# the PART2 test takes several seconds and fails, which is expected).
-import time
-
-PART2 = False
-
-def task(name, n, wait, log, i=1):
-    """Like counter(), but logs "A1", "A2", ... "A done" and waits with `wait`."""
-    if i > n:
-        log.append(f"{name} done")
-        return
-    log.append(f"{name}{i}")
-    wait(lambda: task(name, n, wait, log, i + 1))
-
-def sleeper(ticks):
-    return lambda k: sleep(ticks, k)
+# Tests for the exercise — every line should say PASS.
+import sys
 
 def report(label, ok, detail=""):
     print(f"{'PASS' if ok else 'FAIL'}  {label:44} {detail}")
 
-def scenario(*tasks):
-    log = []
+def is_solution(sol, n):
+    return (isinstance(sol, tuple) and len(sol) == n and
+            all(0 <= c < n for c in sol) and
+            all(sol[i] != sol[j] and abs(sol[i] - sol[j]) != j - i
+                for i in range(n) for j in range(i + 1, n)))
+
+def attempt(thunk):
     try:
-        for name, n, wait in tasks:
-            task(name, n, wait, log)
-        run()
+        return thunk()
     except Exception as e:
-        log.append(f"!! {type(e).__name__}: {e}")
-    return log
+        return f"!! {type(e).__name__}: {e}"
+
+def all_solutions(n):
+    sols = []
+    queens_k(n, sols.append)
+    return sols
+
+def first_solution(n):
+    calls = []
+    first_queens_k(n, lambda s: calls.append(("found", s)), lambda: calls.append(("not_found",)))
+    return calls
+
+def count_calls(thunk):
+    """How many Python function calls thunk() makes (a measure of search work)."""
+    calls = 0
+    def prof(frame, event, arg):
+        nonlocal calls
+        if event == "call":
+            calls += 1
+    sys.setprofile(prof)
+    try:
+        thunk()
+    finally:
+        sys.setprofile(None)
+    return calls
 
 print("\n--- exercise tests ---")
 
-# 1. sleep(0, k) is the same as pause(k).
-log = scenario(("A", 3, pause), ("B", 3, sleeper(0)))
-report("sleep(0) behaves like pause",
-       log == ["A1", "B1", "A2", "B2", "A3", "B3", "A done", "B done"], f"{log}")
+# 1-3. queens_k finds exactly the known solutions.
+got = attempt(lambda: sorted(all_solutions(4)))
+report("queens_k(4): both solutions", got == [(1, 3, 0, 2), (2, 0, 3, 1)], f"{got}")
 
-# 2. A task that is the ONLY one, and sleeps, must still finish
-#    (the scheduler must not exit while something is asleep).
-log = scenario(("B", 3, sleeper(2)))
-report("lone sleeper still finishes", log == ["B1", "B2", "B3", "B done"], f"{log}")
+KNOWN = {1: 1, 2: 0, 3: 0, 4: 2, 5: 10, 6: 4, 8: 92}
+got = {n: attempt(lambda n=n: all_solutions(n)) for n in KNOWN}
+counts = {n: len(s) if isinstance(s, list) else s for n, s in got.items()}
+report("queens_k(n): solution counts", counts == KNOWN, f"{counts}")
 
-# 3. Every task finishes, each step exactly once, in order.
-log = scenario(("A", 9, pause), ("B", 3, sleeper(2)))
-want_a = [f"A{i}" for i in range(1, 10)] + ["A done"]
-want_b = [f"B{i}" for i in range(1, 4)] + ["B done"]
-report("all steps run once, in order",
-       [e for e in log if e.startswith("A")] == want_a and
-       [e for e in log if e.startswith("B")] == want_b, f"{log}")
+valid = all(isinstance(s, list) and all(is_solution(x, n) for x in s) and len(set(s)) == len(s)
+            for n, s in got.items())
+report("queens_k(n): all valid, no duplicates", valid)
 
-# 4. While B sleeps, A keeps making progress: at least one A step between B steps.
-if all(f"B{i}" in log for i in (1, 2, 3)):
-    b_pos = [log.index(f"B{i}") for i in (1, 2, 3)]
-    gaps = [sum(1 for e in log[p + 1:q] if e.startswith("A")) for p, q in zip(b_pos, b_pos[1:])]
-    report("A runs while B sleeps", all(g >= 1 for g in gaps), f"(A steps between B steps: {gaps})")
-else:
-    report("A runs while B sleeps", False, "(B didn't reach B3)")
+# 4-5. first_queens_k calls exactly one of its continuations, exactly once.
+got = attempt(lambda: first_solution(8))
+report("first_queens_k(8): found once, valid",
+       isinstance(got, list) and len(got) == 1 and got[0][0] == "found" and is_solution(got[0][1], 8),
+       f"{got}")
 
-# 5. Part 1 exact schedule: a tick = one trip through the ready queue,
-#    so with A and B both running, sleep(2) lets A take 3 steps per B step.
-#    (Skipped for part 2: with a real clock, the exact schedule depends on how
-#    you define a tick, so only the general checks above apply.)
-if not PART2:
-    want = ["A1", "B1", "A2", "A3", "A4", "B2", "A5", "A6", "A7", "B3", "A8", "A9",
-            "A done", "B done"]
-    report("part 1: exactly 3 A steps per B step", log == want, "" if log == want else f"{log}")
+got = {n: attempt(lambda n=n: first_solution(n)) for n in (2, 3)}
+report("first_queens_k(2), (3): not_found once",
+       all(g == [("not_found",)] for g in got.values()), f"{got}")
 
-# 6. Part 2: a long sleep must not cost one scheduler turn per tick.
-if PART2:
-    t0 = time.perf_counter()
-    log = scenario(("B", 2, sleeper(5_000_000)))
-    dt = time.perf_counter() - t0
-    report("part 2: sleep(5_000_000) is instant (no busy wait)",
-           log == ["B1", "B2", "B done"] and dt < 0.1, f"({dt:.3f}s, {log})")
+# 6. ...and it really STOPS: far less work than searching everything.
+full = count_calls(lambda: attempt(lambda: all_solutions(8)))
+first = count_calls(lambda: attempt(lambda: first_solution(8)))
+first_ok = attempt(lambda: first_solution(8))
+first_ok = isinstance(first_ok, list) and len(first_ok) == 1 and first_ok[0][0] == "found"
+report("first_queens_k(8) stops early", first_ok and first * 5 < full,
+       f"(function calls: first={first}, full search={full})")

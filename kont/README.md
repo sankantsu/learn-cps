@@ -1,6 +1,6 @@
 # Kont: a CPS interpreter for a tiny language
 
-A project after lessons 01–07. We build an interpreter in stages. Each stage adds one feature.
+A project after lessons 01–06. We build an interpreter in stages. Each stage adds one feature.
 The point: once the evaluator is in CPS, features like exceptions,
 generators and call/cc each take a few lines in the evaluator. Programs
 written *in* the language never need to be rewritten in CPS by hand.
@@ -68,7 +68,7 @@ closure remembers the env where its `fn` was evaluated, not the env where it's c
   on the kind of expression. Write it in ANF (name every recursive result) so
   step B is mechanical.
 - **Step B:** `eval_k(expr, env, k)` in CPS (`kont.py`): the same cases, converted with the
-  recipe from lesson 03c. The interesting cases are `call` (evaluating a *list* of arguments in
+  recipe from lesson 02c. The interesting cases are `call` (evaluating a *list* of arguments in
   CPS) and applying a closure. `eval_k` must never fall back to the direct-style evaluator.
 
 Without a trampoline, every step of the CPS evaluator is a nested Python call,
@@ -77,12 +77,12 @@ so even `fib(8)` overflows Python's stack. The stage 1 CPS tests therefore use s
 ## Stage 2: trampoline and proper tail calls
 
 Programs in the language should be able to recurse 100,000 levels deep, far past
-Python's limit of 1000. Use the trampoline from lesson 04:
+Python's limit of 1000. Use the trampoline from lesson 03:
 
 - Make `eval_k` hand back thunks (zero-argument functions) instead of making
   every next step a nested Python call. Then change `run()` to drive them with a
   trampoline loop.
-- Where do the thunks go? Lesson 04's rule: every cycle in the call graph must
+- Where do the thunks go? Lesson 03's rule: every cycle in the call graph must
   pass through a thunk. Look for every way that control can loop back: one
   `eval_k` calling another, and also continuations calling continuations
   (think of returning from 100,000 levels of `sum`).
@@ -123,7 +123,7 @@ Their value is up to you, e.g. a message string. The tests don't look at it.
 `class UncaughtError(Exception)` in `kont.py`, with the raised value in its `.value`
 attribute. For built-in errors, its message must say what went wrong, such as the variable's name.
 
-How to build it: lesson 03's second continuation. `eval_k` gets one more parameter, the
+How to build it: lesson 02's second continuation. `eval_k` gets one more parameter, the
 continuation to call when something is raised, and every case passes it along. Then
 think about these:
 
@@ -164,7 +164,7 @@ The rules, mostly Python's:
 
 There's no sequencing form, so the tests write "`e`, then `body`" as `("let", "_", e, body)`.
 
-How to build it: lesson 05's `pause`. A paused computation is just a saved continuation.
+How to build it: lesson 04's `pause`. A paused computation is just a saved continuation.
 Then think about these:
 
 - What does a generator value have to remember between two `next`s? What does it hold

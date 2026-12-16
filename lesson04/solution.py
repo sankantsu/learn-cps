@@ -1,29 +1,33 @@
-# 04 — The call stack is just a continuation. Move it to the heap. — my solutions
+# 04 — A continuation is a value: store it, call it later = pause/resume — my solutions
 # Run the tests: python3 test.py --solution
 # (The lesson itself is examples.py.)
 
 # ---------- given: from examples.py ----------
-def trampoline(step):
-    while callable(step):
-        step = step()
-    return step
+from collections import deque
+
+ready = deque()
+
+def pause(k):            # "yield": don't continue now; park my continuation
+    ready.append(k)
+
+def run():
+    while ready:
+        ready.popleft()()
 
 
-# EXERCISE: convert fib(n) = fib(n-1) + fib(n-2) to CPS + trampoline.
-# It has TWO recursive calls — the first continuation must start the second.
-def fib(n):
-    if n <= 1:
-        return n
-    lhs = fib(n - 1)
-    rhs = fib(n - 2)
-    return lhs + rhs
+# EXERCISE: add a `sleep(ticks, k)` and make B sleep 2 ticks per step
+# (instead of a plain pause). A "tick" = one trip through the ready queue,
+# i.e. the other tasks get that many extra turns before k runs.
+#   Part 1: write sleep using only `pause` (no scheduler changes needed).
+#           B should then advance about once per three steps of A.
+#   Part 2 (optional): real event loops don't busy-wait. Change the scheduler
+#           so sleepers wait OUTSIDE the ready queue with a wake-up time,
+#           and run() keeps going while anything is ready OR sleeping.
 
-def fib_k(n, k):
-    if n <= 1:
-        return k(n)
-    fib_k(n - 1, lambda lhs: fib_k(n - 2, lambda rhs: k(lhs + rhs)))
 
-def fib_t(n, k):
-    if n <= 1:
-        return lambda: k(n)
-    return lambda: fib_t(n - 1, lambda lhs: fib_t(n - 2, lambda rhs: lambda: k(lhs + rhs)))
+def sleep(ticks, k):
+    assert ticks >= 0
+    if ticks == 0:
+        return pause(k)
+    pause(lambda: sleep(ticks - 1, k))
+

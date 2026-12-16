@@ -1,16 +1,21 @@
-# 03 — Continuations ARE control flow: build your own `raise` and early `return` — exercise
+# 03 — The call stack is just a continuation. Move it to the heap. — exercise
 # Run the tests: python3 test.py
 # (The lesson itself is examples.py.)
 
-# EXERCISE: write find_k(tree, pred, found, not_found) that searches a nested
-# list like [1, [2, [3, 4]], 5] and calls `found` the instant it sees a
-# match, without unwinding through the recursion.
-#
-#   - Look at the numbers left to right, going into nested lists as you meet
-#     them (depth first).
-#   - Call found(x) for the first number x with pred(x), or not_found() if
-#     there is none: exactly one of them, exactly once.
-#   - Stop at the match: don't call pred on any number after it.
+# ---------- given: from examples.py ----------
+def trampoline(step):
+    while callable(step):
+        step = step()
+    return step
 
-def find_k(tree, pred, found, not_found):
+
+# EXERCISE: convert fib(n) = fib(n-1) + fib(n-2) to CPS + trampoline.
+# It has TWO recursive calls — the first continuation must start the second.
+def fib(n):
+    ...  # your code here
+
+def fib_k(n, k):
+    ...  # your code here
+
+def fib_t(n, k):
     ...  # your code here

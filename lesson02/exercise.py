@@ -1,57 +1,16 @@
-# 02 — You already know CPS: callbacks, futures, async/await — exercise
+# 02 — Continuations ARE control flow: build your own `raise` and early `return` — exercise
 # Run the tests: python3 test.py
 # (The lesson itself is examples.py.)
 
-# ---------- given: from examples.py ----------
-import asyncio
-
-def fetch_user_k(uid, k):
-    asyncio.get_running_loop().call_later(0.1, k, {"id": uid, "name": "Ada"})
-
-def fetch_posts_k(user, k):
-    name = user["name"]
-    asyncio.get_running_loop().call_later(0.1, k, [f"{name}'s post 1", f"{name}'s post 2"])
-
-def fetch_user(uid):
-    fut = asyncio.get_running_loop().create_future()
-    fetch_user_k(uid, fut.set_result)
-    return fut
-
-def fetch_posts(user):
-    fut = asyncio.get_running_loop().create_future()
-    fetch_posts_k(user, fut.set_result)
-    return fut
-
-
-# EXERCISE: add fetch_comments_k(post, k) and fetch comments for the first
-# post in all three styles. Feel how the nesting grows in style 1.
+# EXERCISE: write find_k(tree, pred, found, not_found) that searches a nested
+# list like [1, [2, [3, 4]], 5] and calls `found` the instant it sees a
+# match, without unwinding through the recursion.
 #
-# Write these (test.py checks them):
-#
-#   fetch_comments_k(post, k)
-#       Like fetch_posts_k: after 0.1 s, call
-#       k([f"{post}: comment 1", f"{post}: comment 2"]).
-#   fetch_comments(post)
-#       The same as a Future, like fetch_posts.
-#
-# and three ways to get the comments on the user's FIRST post, e.g. for uid 1:
-# ["Ada's post 1: comment 1", "Ada's post 1: comment 2"]
-#
-#   first_comments_callbacks(uid, k)    style 1: only the *_k functions; call k(comments)
-#   first_comments_futures(uid, k)      style 2: futures + add_done_callback; call k(comments)
-#   first_comments_await(uid)           style 3: an `async def` that returns the comments
+#   - Look at the numbers left to right, going into nested lists as you meet
+#     them (depth first).
+#   - Call found(x) for the first number x with pred(x), or not_found() if
+#     there is none: exactly one of them, exactly once.
+#   - Stop at the match: don't call pred on any number after it.
 
-def fetch_comments_k(post, k):
-    ...  # your code here
-
-def fetch_comments(post):
-    ...  # your code here
-
-def first_comments_callbacks(uid, k):
-    ...  # your code here
-
-def first_comments_futures(uid, k):
-    ...  # your code here
-
-async def first_comments_await(uid):
+def find_k(tree, pred, found, not_found):
     ...  # your code here

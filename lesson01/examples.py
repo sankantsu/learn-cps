@@ -46,3 +46,12 @@ def pyth_traced(a, b, k):
 
 print("\ntracing:")
 pyth_traced(3, 4, lambda s: print("  sum =", s))
+
+# You already use this. A callback is a continuation handed to code that
+# answers LATER (network, disk, timer): it can't `return` the result, so it
+# calls "the rest of your program" when the result is ready. A future or
+# promise is an object that stores that continuation (`.then(k)`). And
+# async/await is the compiler doing the CPS transform for you: everything
+# after `await x` becomes the continuation given to x. Lesson 04 shows how
+# Python builds this on generators; extra/async-js has all three styles side
+# by side in JavaScript.

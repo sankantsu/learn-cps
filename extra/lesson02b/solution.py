@@ -1,7 +1,7 @@
-# 03b — Extra exercise: sum a nested tree, fail fast on bad data
-# Run the tests: python3 test.py
+# 02b — Extra exercise: sum a nested tree, fail fast on bad data — my solutions
+# Run the tests: python3 test.py --solution
 #
-# Combines the two ideas from 03:
+# Combines the two ideas from 02:
 #   - product_k:  continuations that CARRY A VALUE (the partial result)
 #   - find_k:     walking a NESTED tree, with an early-exit continuation
 #
@@ -11,7 +11,7 @@
 #   - as soon as you meet something that is not a number or a list,
 #     call fail(f"not a number: {item!r}") — and do NO further work
 #
-# Rules (same spirit as lesson 03):
+# Rules (same spirit as lesson 02):
 #   - do every addition with add_k (it counts them)
 #   - nothing after a call: whatever comes "next" goes into a continuation
 #   - ok or fail must be called EXACTLY ONCE per sum_tree_k call from the outside
@@ -25,4 +25,17 @@ def add_k(a, b, k):
 
 
 def sum_tree_k(tree, ok, fail):
-    ...  # your code here
+    assert isinstance(tree, list)
+    if not tree:
+        return ok(0)
+
+    x, *rest = tree
+
+    def then_add_rest(v):
+        sum_tree_k(rest, lambda r: add_k(v, r, ok), fail)
+    if isinstance(x, list):
+        return sum_tree_k(x, then_add_rest, fail)
+    if isinstance(x, int):
+        then_add_rest(x)
+    else:
+        return fail(f"not a number: {x!r}")

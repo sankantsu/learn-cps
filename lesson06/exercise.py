@@ -1,39 +1,51 @@
-# 06 — Call a continuation MORE THAN ONCE = backtracking search — exercise
+# 06 — call/cc: "give me the rest of the program as a value" — exercise
 # Run the tests: python3 test.py
 # (The lesson itself is examples.py.)
 
 # ---------- given: from examples.py ----------
-def choose(options, k):          # run the rest of the program once per option
-    for x in options:
-        k(x)
+class _Escape(Exception):
+    def __init__(self, tag, value):
+        self.tag, self.value = tag, value
 
-def require(cond, k):
-    if cond:
-        k()
+def call_ec(f):
+    tag = object()                       # unique id, so nested call_ec's don't mix up
+    def escape(v):
+        raise _Escape(tag, v)
+    try:
+        return f(escape)
+    except _Escape as e:
+        if e.tag is not tag:
+            raise
+        return e.value
+
+def call_cc_k(f_k, k):
+    escape = lambda v, _ignored_k: k(v)   # a continuation, packaged as a CPS function
+    return f_k(escape, k)
 
 
-# EXERCISE: solve 4-queens (or SEND + MORE = MONEY) using `choose` and `require`.
-# Add an `exit` continuation (from 03) so you can stop at the first solution.
+# ======================= Exercises =======================
 #
-# Write these two functions (test.py covers n-queens only):
+# EXERCISE 1 (part 1, warm-up): using call_ec, write first_negative(tree) that
+# returns the first negative number in a nested list, or None. Write it as a
+# normal recursive function; use `escape` to get out of the recursion at once.
 #
-#   queens_k(n, k)
-#       Call k(solution) once for EVERY solution, in any order.
-#       solution = tuple of length n, solution[row] = column of that row's queen.
-#       e.g. for n=4: k((1, 3, 0, 2)) and k((2, 0, 3, 1))
-#
-#   first_queens_k(n, found, not_found)
-#       Call found(solution) exactly once with the first solution you find,
-#       or not_found() exactly once if there is none, and STOP searching
-#       as soon as one is found.
-#
-# Tip: `require` the queen is safe right after choosing each row's column,
-# not only at the end — otherwise n=8 tries 8^8 = 16 million boards.
+# EXERCISE 2 (part 2): a loop made only of a saved continuation.
+# Write count_up_k(limit, k) in CPS that calls k([0, 1, ..., limit]), WITHOUT
+# any for/while loop and WITHOUT calling count_up_k recursively. Instead:
+#   - use call_cc_k to capture `again` at the start, with initial value 0,
+#   - after recording x, if x < limit, call `again` with x + 1 to jump back,
+#   - otherwise call k with the recorded list.
+# In direct style with a real call/cc, it would read:
+#     out = []
+#     x, again = call/cc(lambda c: (0, c))
+#     out.append(x)
+#     if x < limit: again((x + 1, again))
+#     return out
+# Hint: the value passed through call/cc can be a pair (x, again), since `again`
+#       must be available again after every jump back.
 
-
-def queens_k(n, k):
+def first_negative(tree):
     ...  # your code here
 
-
-def first_queens_k(n, found, not_found):
+def count_up_k(limit, k):
     ...  # your code here

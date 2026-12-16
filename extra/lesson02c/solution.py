@@ -1,5 +1,5 @@
-# 03c — The recipe: converting direct style to CPS mechanically
-# Run the tests: python3 test.py
+# 02c — The recipe: converting direct style to CPS mechanically — my solutions
+# Run the tests: python3 test.py --solution
 #
 # CPS feels like a brain teaser when you try to write it from scratch.
 # Don't. Write the normal (direct) version first, then convert it with
@@ -19,7 +19,7 @@
 # When "the rest of the code" is more than one expression, use a nested
 # `def` instead of a lambda.
 #
-# ---------------- worked example: sum_tree from 03b ----------------
+# ---------------- worked example: sum_tree from 02b ----------------
 #
 # Direct style (with exceptions):
 #
@@ -66,7 +66,10 @@ def length(xs):
     return 1 + n
 
 def length_k(xs, k):
-    ...  # your code here
+    if not xs:
+        return k(0)
+    _, *rest = xs
+    length_k(rest, lambda n: k(1 + n))
 
 
 # ======================= Drill 2 =======================
@@ -83,10 +86,31 @@ def length_k(xs, k):
 # Step B: convert it to CPS with the recipe.
 
 def flatten(tree):
-    ...  # your code here
+    if not tree:
+        return []
+    x, *rest = tree
+    if isinstance(x, int):
+        v = [x]
+    elif isinstance(x, list):
+        v = flatten(x)
+    else:
+        assert False
+    r = flatten(rest)
+    return v + r
 
 def flatten_k(tree, k):
-    ...  # your code here
+    if not tree:
+        return k([])
+    x, *rest = tree
+
+    def flatten_rest(v):
+        flatten_k(rest, lambda r: k(v + r))
+    if isinstance(x, int):
+        flatten_rest([x])
+    elif isinstance(x, list):
+        flatten_k(x, flatten_rest)
+    else:
+        assert False
 
 
 # ======================= Drill 3 =======================
@@ -116,7 +140,28 @@ def half(n):
 # Step B: convert to map_tree_k. f_k has the signature f_k(x, ok, fail).
 
 def map_tree(f, tree):
-    ...  # your code here
+    if not tree:
+        return []
+    x, *rest = tree
+    if isinstance(x, int):
+        v = [f(x)]
+    elif isinstance(x, list):
+        v = [map_tree(f, x)]
+    else:
+        assert False
+    r = map_tree(f, rest)
+    return v + r
 
 def map_tree_k(f_k, tree, ok, fail):
-    ...  # your code here
+    if not tree:
+        return ok([])
+    x, *rest = tree
+
+    def map_rest(v):
+        map_tree_k(f_k, rest, lambda r: ok([v] + r), fail)
+    if isinstance(x, int):
+        f_k(x, lambda r: map_rest(r), fail)
+    elif isinstance(x, list):
+        map_tree_k(f_k, x, map_rest, fail)
+    else:
+        assert False

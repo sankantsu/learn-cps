@@ -1,8 +1,8 @@
 # Final exercises (optional): the two hardest ideas, one more time
 # Run the tests: python3 test.py
 #
-#   Ex A  recursive data + ok/fail continuations + rebuilding (lessons 03, 03b, 03c)
-#   Ex B  full-CPS search with "ask for the next answer" + trampoline (lessons 04, 06)
+#   Ex A  recursive data + ok/fail continuations + rebuilding (lessons 02, 02b, 02c)
+#   Ex B  full-CPS search with "ask for the next answer" + trampoline (lessons 03, 05)
 #
 # Replace each `raise NotImplementedError` with your code. As before, write the
 # direct-style version first, then the CPS one.
@@ -71,7 +71,7 @@ def replace_first_k(tree, pred, f, found, not_found):
 #           - found may return `retry` itself, meaning "trampoline, please call
 #             it". So retry must work as a thunk.
 #         Get the small tests passing first. The deep tests (a 3000-node chain)
-#         then need thunks in the right places (lesson 04's rule: every cycle
+#         then need thunks in the right places (lesson 03's rule: every cycle
 #         in the call graph must pass through a thunk).
 #
 # paths_gen can't pass the deep tests (Python's stack), so they only run paths_k.

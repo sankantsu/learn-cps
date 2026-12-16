@@ -1,111 +1,158 @@
-# 07 — call/cc: "give me the rest of the program as a value"
+# 07 — Delimited continuations: capture only PART of the rest of the program
 # Run: python3 examples.py
 #
-# Scheme's call/cc (call-with-current-continuation) calls a function f and
-# passes it k = "the rest of the program from the point where call/cc was
-# called". Calling k(v) ABANDONS whatever is running and makes that call/cc
-# expression produce v instead, then the program carries on from there.
+# In lesson 06, call/cc gave us k = "the rest of the WHOLE program". Calling
+# k(v) never comes back: it abandons what's running and goes to the end.
 #
-# Python has no real call/cc. We'll look at it two ways:
-#   Part 1: escape-only call/cc in normal Python (built from exceptions)
-#   Part 2: full call/cc in CPS (it's 2 lines, because CPS already HAS k)
+# A DELIMITED continuation is only a piece of the rest of the program: from
+# the capture point up to a marker. When the piece is finished, it RETURNS a
+# value to whoever called it, like an ordinary function. Two operators:
+#
+#   reset(e)        put a marker (a "delimiter") around e
+#   shift(c -> e)   inside a reset: c = "the rest of the program from here up
+#                   to the nearest reset". Run e instead; e's value becomes
+#                   the value of the whole reset.
+#
+#   1 + reset(10 + shift(c -> c(c(1))))
+#       c is "10 + □", stopping at the reset, so c(x) = 10 + x
+#       c(c(1)) = c(11) = 21; the reset gives 21; the answer is 1 + 21 = 22
+#
+# The question of this lesson: how do we make a continuation stop at the
+# marker and come back? The answer is a second stack of continuations, the
+# METACONTINUATION.
+#
+#   Part 1: call/cc can't do it
+#   Part 2: shift/reset that cheats by using the Python stack
+#   Part 3: the metacontinuation as an explicit stack (exercises)
 
 
-# ======================= Part 1: escape-only call/cc =======================
-# call_ec(f): call f(escape). If f calls escape(v), call_ec returns v right away,
-# no matter how deep inside loops and calls it is. Otherwise it returns f's result.
-
-class _Escape(Exception):
-    def __init__(self, tag, value):
-        self.tag, self.value = tag, value
-
-def call_ec(f):
-    tag = object()                       # unique id, so nested call_ec's don't mix up
-    def escape(v):
-        raise _Escape(tag, v)
-    try:
-        return f(escape)
-    except _Escape as e:
-        if e.tag is not tag:
-            raise
-        return e.value
-
-# Where does escape beat a plain `return`? When the place you want to leave
-# from is in a DIFFERENT function than the one you want to return from.
-# `return` only exits the function it's written in. Here `key` is a callback
-# that sorted() calls; `return` inside key can't stop sorted():
-
-def first_long_word(words):
-    calls = []
-    def search(escape):
-        def key(w):
-            calls.append(w)
-            if len(w) > 10:
-                escape(w)            # exits key AND sorted() AND search, at once
-            return len(w)
-        sorted(words, key=key)       # code we don't control
-        return None                  # normal return: nothing found
-    return call_ec(search), calls
-
-print("--- part 1: escape ---")
-words = ["cat", "continuation", "dog", "trampoline", "backtracking"]
-found, looked_at = first_long_word(words)
-print(f"found {found!r} after looking at {looked_at}")   # stops at the 2nd word
-print(first_long_word(["a", "b"]))                          # (None, ['a', 'b'])
-
-# This is a "non-local return": return from an OUTER function, from inside an
-# inner one. Ruby/Kotlin/Smalltalk have it built in (`return` inside a block).
-
-# This is the "exception" approach from lesson 06, B, given a name. It's ONE-SHOT and
-# OUTWARD-ONLY: after call_ec returns, `escape` is useless, because the frames
-# it would jump into are gone. Calling it later just raises an error.
-
-
-# ======================= Part 2: full call/cc in CPS =======================
-# In CPS every function already receives k. call/cc just HANDS k to f as a value:
+# ======================= Part 1: call/cc can't do it =======================
+# Lesson 06's call/cc, as a reminder:
 
 def call_cc_k(f_k, k):
-    escape = lambda v, _ignored_k: k(v)   # a continuation, packaged as a CPS function
+    escape = lambda v, _ignored_k: k(v)
     return f_k(escape, k)
-
-# The `_ignored_k` is the whole trick: whoever calls escape(v, their_k) passes
-# their own "what to do next", and escape THROWS IT AWAY and jumps to k instead.
-# That's the "abandon what's running" part.
 
 def add_k(a, b, k): return k(a + b)
 
-# The classic demo. In Scheme:
-#   (define saved #f)
-#   (display (+ 1 (call/cc (lambda (c) (set! saved c) 1))))    ; prints 2
-#   (saved 10)                                                 ; prints 11 (!)
-saved = None
+# Let's try to compute 10 + callcc(c -> c(c(1))), hoping for 21:
 
-def demo(k_done):
-    def f_k(c, k):
-        global saved
-        saved = c          # keep "the rest of the program" for later
-        return k(1)        # ...and continue normally with 1
-    return call_cc_k(f_k, lambda v:
-           add_k(1, v, lambda x:
-           (print("  1 + call/cc(...) =", x), k_done())[1]))
+def try_21(k):
+    return call_cc_k(lambda c, k1: c(1, lambda a: c(a, k1)),     # c(c(1))
+                     lambda v: add_k(10, v, k))                 # 10 + □
 
-print("\n--- part 2: re-entering a saved continuation ---")
-demo(lambda: None)
-print("  now calling saved(10, ...) — this jumps BACK into the middle of demo:")
-saved(10, None)
-print("  and again with 100:")
-saved(100, None)
+print("--- part 1: call/cc ---")
+print("  10 + callcc(c -> c(c(1))) =", try_21(lambda v: v), "(we wanted 21)")
 
-# "But that's just a saved function!" Yes — IN CPS. Here call_cc_k is trivial
-# because we already rewrote the program in CPS by hand, so k exists as a
-# function. In normal (direct-style) code, "the rest of the program" is only
-# implicit: Python's stack frames + where execution resumes. Inside
-# `print(1 + f())`, f has NO way to get "add 1, print, run the rest" as a value.
-# Real call/cc turns that implicit state into a function value WITHOUT you
-# rewriting anything. That's what lets Scheme build exceptions, generators and
-# coroutines as library functions, while Python needed new syntax for each
-# (yield: PEP 255, async/await: PEP 492).
+# We get 11. c(1) jumps to "10 + □, then THE END OF THE PROGRAM". Nobody comes
+# back to run the outer c(...), because escape throws away the continuation it
+# is called with (`_ignored_k`). That is right for call/cc, but now we want c(1)
+# to give 11 BACK to its caller.
+
+
+# ======================= Part 2: the cheat =======================
+# This is the first definition of shift/reset in CPS (Danvy & Filinski 1990).
+# Here continuations RETURN their results (no trampoline), like 06's:
+
+def reset_1(body_k, k):
+    return k(body_k(lambda v: v))           # NON-tail call: wait for the body
+
+def shift_1(f_k, k):
+    c = lambda v, k2: k2(k(v))              # NON-tail call: wait for k(v)
+    return f_k(c, lambda v: v)
+
+# Why does this stop at the reset? reset_1 gives the body the IDENTITY as its
+# continuation. So the k that shift_1 receives is "10 + □, then return". The
+# "then return" is the marker: k(v) runs up to it and gives the value back to
+# whoever called k(v), which is c. And c passes it on to its own caller's k2.
+# The shift body also gets the identity, so its value is returned to reset_1,
+# which passes it to the reset's k.
+
+def ex22_1(k):
+    # 1 + reset(10 + shift(c -> c(c(1))))
+    return reset_1(
+        lambda k1: shift_1(lambda c, k2: c(1, lambda a: c(a, k2)),   # c(c(1))
+                           lambda v: add_k(10, v, k1)),             # 10 + □
+        lambda r: add_k(1, r, k))                                   # 1 + □
+
+print("\n--- part 2: shift/reset on the Python stack ---")
+print("  1 + reset(10 + shift(c -> c(c(1)))) =", ex22_1(lambda v: v))
+
+# It works! So where is the cheat? Both NON-tail calls wait for a value to come
+# back, and while they wait, the Python stack remembers who is waiting:
 #
-# The same saved continuation ran THREE times: once normally, twice re-entered.
-# A Python exception can't do this (part 1), and neither can a generator (one-shot).
-# This is the "multi-shot" power that choose() in lesson 06 relied on.
+#   reset_1:  "when the body returns, give its value to k"
+#   c:        "when k(v) returns, give its value to k2"
+#
+# Each of these waiting frames remembers one continuation, so the Python stack
+# is acting as a STACK OF CONTINUATIONS. We never wrote that stack down; Python
+# keeps it for us.
+#
+# The bill comes with depth. A loop where every step does a shift and resumes:
+
+def count_shifts_1(n, k):
+    # reset(shift(c -> c(1)) + shift(c -> c(1)) + ... + 0), n shifts
+    if n == 0:
+        return k(0)
+    return shift_1(lambda c, k2: c(1, k2),
+                   lambda one: count_shifts_1(n - 1, lambda r: k(one + r)))
+
+def count_1(n):
+    return reset_1(lambda k1: count_shifts_1(n, k1), lambda v: v)
+
+print("  count_1(100) =", count_1(100))
+try:
+    count_1(10_000)
+except RecursionError:
+    print("  count_1(10_000) = RecursionError")
+
+# In lesson 03 we fixed this with a trampoline: return a thunk instead of
+# calling. That doesn't work here. If the body returned a thunk, reset_1 would
+# get the thunk, not the body's value, and couldn't pass a value to k. A
+# trampoline only works when every call is a TAIL call, and reset_1 and c
+# depend on non-tail calls.
+#
+# The fix is lesson 03 one level up. There, the Python stack was holding
+# "what to do next", and we turned it into a value we pass around: k. Here,
+# the Python stack is holding "which continuation is waiting for this one to
+# finish". Turn that into a value we pass around too: mk.
+
+
+# ======================= Part 3: the metacontinuation =======================
+# Every CPS function now takes TWO continuations, and every continuation takes
+# the second one along with its value:
+#
+#   k  : (v, mk) -> step      "the rest of the program, up to the nearest reset"
+#   mk : a stack of k's,      "who is waiting for the current reset to finish",
+#                             one entry per active reset, innermost on top
+#
+# mk is an immutable linked list:   ()  is empty,   (k, rest)  is k on top of rest.
+# Immutable matters: when c is called twice, both runs must start from the
+# SAME stack, and neither may change the other's.
+#
+# Continuations never capture mk; it arrives with every value. That is the
+# whole point: a captured continuation can be run on top of a different stack
+# than the one it was captured on.
+#
+# All functions return a THUNK (lambda: ...) instead of calling a continuation
+# directly, so run()'s trampoline keeps the Python stack flat.
+
+def run(body_k, mk0=()):
+    step = body_k(lambda v, mk: v, mk0)
+    while callable(step):
+        step = step()
+    return step
+
+def add(a, b, k, mk): return lambda: k(a + b, mk)
+
+def depth(mk):
+    n = 0
+    while mk != ():
+        _, mk = mk
+        n += 1
+    return n
+
+def probe(log, v, k, mk):
+    """Record the current depth of mk in log, then continue with v."""
+    log.append(depth(mk))
+    return lambda: k(v, mk)

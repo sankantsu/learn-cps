@@ -1,4 +1,4 @@
-# 03c — The recipe: converting direct style to CPS mechanically — tests
+# 02c — The recipe: converting direct style to CPS mechanically — tests
 # Run: python3 test.py              tests exercise.py
 #      python3 test.py --solution   tests solution.py
 import importlib
