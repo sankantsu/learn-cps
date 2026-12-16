@@ -197,16 +197,6 @@ def first_over(tree, limit):
 # Hint: start from your tree_depth_k. What does each continuation remember?
 #       Turn each kind of continuation into a tagged tuple on the stack.
 
-# def tree_depth_k(tree, k):
-#     if not isinstance(tree, tuple):
-#         return k(0)
-#     assert isinstance(tree, tuple)
-#     assert len(tree) == 2
-# 
-#     tree_depth_k(tree[0], lambda dl:
-#         tree_depth_k(tree[1], lambda dr:
-#              k(1 + max(dl, dr))))
-
 def tree_depth_loop(tree):
     stack = []
     mode = "eval"

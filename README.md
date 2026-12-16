@@ -37,7 +37,8 @@ or `solution.py` from their own folder.
 | `lesson07` | call/cc: escape continuations and re-entering a saved continuation |
 | `lesson08` | Delimited continuations: shift/reset, and the metacontinuation as an explicit stack |
 
-Lessons 01–03 have no tests yet.
+Lesson 02's `solution.py` was written by Claude: my own solution was in the JavaScript
+version of the lessons, since removed.
 
 ## Extras (`extra/`)
 

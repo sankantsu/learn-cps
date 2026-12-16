@@ -31,16 +31,3 @@ def sleep(ticks, k):
         return pause(k)
     pause(lambda: sleep(ticks - 1, k))
 
-
-def counter_with_sleep(name, n, sleep_ticks=0, i=1, k=None):
-    k = k or (lambda: print(f"{name} done"))
-    if i > n:
-        return k()
-    print(f"{name}: {i}")
-    sleep(sleep_ticks, lambda: counter_with_sleep(name, n, sleep_ticks, i + 1, k))
-
-
-print("--- CPS threads (with sleep) ---")
-counter_with_sleep("A", 9)
-counter_with_sleep("B", 5, sleep_ticks=3)
-run()

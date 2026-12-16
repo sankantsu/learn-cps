@@ -11,7 +11,6 @@ globals().update({k: v for k, v in vars(_module).items() if not k.startswith("__
 # ---------------------------------------------------------------------------
 # Tests for the exercise — every line should say PASS.
 import sys
-# sys.setrecursionlimit(1_000_000)
 
 def report(label, ok, detail=""):
     print(f"{'PASS' if ok else 'FAIL'}  {label:44} {detail}")

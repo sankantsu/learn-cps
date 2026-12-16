@@ -92,8 +92,3 @@ def first_queens_k(n, found, not_found):
         step = step()
     return step
 
-
-print("--- first_queen_k ---")
-found = lambda sol: print(sol)
-not_found = lambda : print("Not found")
-first_queens_k(4, found, not_found)

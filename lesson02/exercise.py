@@ -1,5 +1,5 @@
 # 02 — You already know CPS: callbacks, futures, async/await — exercise
-# Run: python3 exercise.py   (no tests for this lesson yet)
+# Run the tests: python3 test.py
 # (The lesson itself is examples.py.)
 
 # ---------- given: from examples.py ----------
@@ -25,3 +25,33 @@ def fetch_posts(user):
 
 # EXERCISE: add fetch_comments_k(post, k) and fetch comments for the first
 # post in all three styles. Feel how the nesting grows in style 1.
+#
+# Write these (test.py checks them):
+#
+#   fetch_comments_k(post, k)
+#       Like fetch_posts_k: after 0.1 s, call
+#       k([f"{post}: comment 1", f"{post}: comment 2"]).
+#   fetch_comments(post)
+#       The same as a Future, like fetch_posts.
+#
+# and three ways to get the comments on the user's FIRST post, e.g. for uid 1:
+# ["Ada's post 1: comment 1", "Ada's post 1: comment 2"]
+#
+#   first_comments_callbacks(uid, k)    style 1: only the *_k functions; call k(comments)
+#   first_comments_futures(uid, k)      style 2: futures + add_done_callback; call k(comments)
+#   first_comments_await(uid)           style 3: an `async def` that returns the comments
+
+def fetch_comments_k(post, k):
+    ...  # your code here
+
+def fetch_comments(post):
+    ...  # your code here
+
+def first_comments_callbacks(uid, k):
+    ...  # your code here
+
+def first_comments_futures(uid, k):
+    ...  # your code here
+
+async def first_comments_await(uid):
+    ...  # your code here
