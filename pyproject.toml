@@ -11,3 +11,18 @@ dev = ["pytest>=8"]
 [tool.pytest.ini_options]
 testpaths = ["kont", "kont-h"]
 pythonpath = ["kont", "kont-h"]
+
+[tool.ruff.format]
+# The lessons are laid out by hand: nested-lambda staircases, aligned comments
+# and test tables carry meaning that `ruff format` would reflow away.
+exclude = ["lesson*/**", "extra/**"]
+
+[tool.ruff.lint.per-file-ignores]
+# test.py copies exercise.py's globals into itself, so ruff can't see those names
+# (F821). Its lambdas run inside the loop that defines them (B023), and it catches
+# every exception on purpose, to report FAIL instead of crashing (BLE001).
+"**/test.py" = ["F821", "B023", "BLE001"]
+# Lesson code favours teaching over style: v1/v2 redefine the same classes (F811),
+# imports sit where they are first needed (I001), `return None` is spelled out
+# as a comment anchor (RET501, PLR1711), and so on.
+"{lesson*,extra}/**" = ["F811", "I001", "RET501", "PLR1711", "RUF007", "RUF010"]

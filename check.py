@@ -8,6 +8,7 @@ Usage:
 For the details of one lesson, run its test.py directly:
     cd lesson07 && python3 test.py [--solution]
 """
+
 import subprocess
 import sys
 from pathlib import Path
@@ -34,7 +35,9 @@ def main():
             print(f"{label:16} (no test.py)")
             continue
         cmd = [sys.executable, "test.py"] + (["--solution"] if solution else [])
-        out = subprocess.run(cmd, cwd=folder, capture_output=True, text=True, timeout=300)
+        out = subprocess.run(
+            cmd, cwd=folder, capture_output=True, text=True, timeout=300, check=False
+        )
         lines = out.stdout.splitlines()
         passed = sum(line.startswith("PASS") for line in lines)
         fails = sum(line.startswith("FAIL") for line in lines)

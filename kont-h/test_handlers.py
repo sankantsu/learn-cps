@@ -5,11 +5,9 @@
 # times), flip (resume twice), pure state (resume later), and handler order.
 import re
 
-import pytest
-
 import kont_h
+import pytest
 from kont_h import run
-
 
 # --- Helpers that build Kont-H programs ------------------------------------
 

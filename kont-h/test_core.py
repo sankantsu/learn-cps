@@ -7,9 +7,8 @@ import re
 import sys
 import tracemalloc
 
-import pytest
-
 import kont_h
+import pytest
 from kont_h import run
 
 

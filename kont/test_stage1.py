@@ -2,9 +2,9 @@
 import re
 from dataclasses import dataclass
 
+import direct
 import pytest
 
-import direct
 import kont
 
 
