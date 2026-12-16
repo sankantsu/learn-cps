@@ -181,17 +181,11 @@ def probe(log, v, k, mk):
 #
 # Each one is one or two lines. Return thunks.
 
-
-def pop(v, mk):
-    k_out, rest = mk
-    return lambda: k_out(v, rest)
-
 def reset_k(body_k, k, mk):
-    return lambda: body_k(pop, (k, mk))
+    raise NotImplementedError
 
 def shift_k(f_k, k, mk):
-    c = lambda v, k2, mk2: k(v, (k2, mk2))
-    return lambda: f_k(c, pop, mk)
+    raise NotImplementedError
 
 
 # EXERCISE 2: predict before you run. Fill in the depth of mk that `probe`
@@ -201,7 +195,7 @@ def shift_k(f_k, k, mk):
 #   with P1 before the reset, and P4 at the start of "10 + □" every time
 #   c's piece runs.
 
-PREDICT_22 = [0, 1, 1, 2, 1, 2, 0]
+PREDICT_22 = None              # e.g. [0, 1, ...]
 
 def ex22_probed(log):
     def body(k1, mk1):
@@ -216,7 +210,6 @@ def ex22_probed(log):
            lambda r, mk7: probe(log, r, lambda r, mk8: add(1, r, k, mk8), mk7),  # P6
            mk0), mk)
 
-
 # And the re-entry program from Kont-H's tests, in shift/reset:
 #
 #   let c = reset(100 + shift(c -> c)())      the reset returns c itself
@@ -225,7 +218,7 @@ def ex22_probed(log):
 # c(f) runs "100 + f()". f calls c again, which runs "100 + g()" = 101 and
 # comes back to f. So c(f) = 100 + 101 = 201. (A call/cc-style c would give 101.)
 
-PREDICT_REENTRY = [1, 2]
+PREDICT_REENTRY = None         # [P1, P2]
 
 def reentry_program(log):
     first = run(lambda k, mk: reset_k(
@@ -255,14 +248,11 @@ def call_then_add_k(fn, k, mk):
 # defunctionalization (each lambda becomes a data constructor: here, `push`
 # becomes a cons cell).
 
-pop_f = lambda v, m: lambda: m(v)
-
 def reset_f(body_k, k, m):
-    return lambda: body_k(pop_f, lambda v: k(v, m))
+    raise NotImplementedError
 
 def shift_f(f_k, k, m):
-    c = lambda v, k2, m2: k(v, lambda v: k2(v, m2))
-    return lambda: f_k(c, pop_f, m)
+    raise NotImplementedError
 
 
 # ======================= Bridge to Kont-H (questions, no answers) =======================

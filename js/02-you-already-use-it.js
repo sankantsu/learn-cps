@@ -5,8 +5,8 @@
 // available YET (network, disk, timer), you can't "return" it.
 // You can only say "when you have it, do THIS" — that's a continuation.
 
-function fetchUserK(id, k)    { setTimeout(() => k({ id, name: "Ada" }), 1000); }
-function fetchPostsK(user, k) { setTimeout(() => k([`${user.name}'s post 1`, `${user.name}'s post 2`]), 1000); }
+function fetchUserK(id, k)    { setTimeout(() => k({ id, name: "Ada" }), 100); }
+function fetchPostsK(user, k) { setTimeout(() => k([`${user.name}'s post 1`, `${user.name}'s post 2`]), 100); }
 
 // ---------- 1. raw CPS (a.k.a. Node-style callbacks / "callback hell") ----------
 fetchUserK(1, (user) =>
@@ -40,38 +40,3 @@ main();
 
 // EXERCISE: add fetchCommentsK(post, k) and fetch comments for the first
 // post in all three styles. Feel how the nesting grows in style 1.
-function firstK(list, k) {
-  k(list[0])
-}
-
-function fetchCommentsK(post, k) {
-  setTimeout(() => k(`A comment for the post ${post}`), 1000)
-}
-function fetchComments(post) {
-  return new Promise((k) => fetchCommentsK(post, k))
-}
-
-fetchUserK(1, (user) => {
-  fetchPostsK(user, (posts) => {
-    firstK(posts, (post) => {
-      fetchCommentsK(post, (comment) =>
-        console.log(comment)
-      );
-    })
-  })
-})
-
-fetchUser(1)
-  .then((user) => fetchPosts(user))
-  .then((posts) => posts[0])
-  .then((post) => fetchComments(post))
-  .then((comment) => console.log(comment))
-
-async function ex() {
-  const user = await fetchUser(1);
-  const posts = await fetchPosts(user);
-  const post = posts[0];
-  const comment = await fetchComments(post);
-  console.log(comment);
-}
-ex();

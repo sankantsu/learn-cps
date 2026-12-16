@@ -58,25 +58,10 @@ def call_ec(f):
 # Step B: convert to tree_depth_k(tree, k) with the recipe from 03c.
 
 def tree_depth(tree):
-    if not isinstance(tree, tuple):
-        return 0
-    assert isinstance(tree, tuple)
-    assert len(tree) == 2
-    dl = tree_depth(tree[0])
-    dr = tree_depth(tree[1])
-    mx = max(dl, dr)
-    res = 1 + mx
-    return res
+    raise NotImplementedError
 
 def tree_depth_k(tree, k):
-    if not isinstance(tree, tuple):
-        return k(0)
-    assert isinstance(tree, tuple)
-    assert len(tree) == 2
-
-    tree_depth_k(tree[0], lambda dl:
-        tree_depth_k(tree[1], lambda dr:
-             k(1 + max(dl, dr))))
+    raise NotImplementedError
 
 
 # ======================= Ex 2: nested lookup, ok / fail =======================
@@ -87,21 +72,8 @@ def tree_depth_k(tree, k):
 #   get_path_k({"a": {"b": 1}}, ["a", "x"], ok, fail)  -> fail("missing key: 'x'")
 # Write it in CPS: no loops, and recursion only in tail position.
 
-def get_path(data, path):
-    if not path:
-        return data
-    if path[0] in data:
-        return get_path(data[path[0]], path[1:])
-    else:
-        raise KeyError
-
 def get_path_k(data, path, ok, fail):
-    if not path:
-        return ok(data)
-    if path[0] in data:
-        get_path_k(data[path[0]], path[1:], ok, fail)
-    else:
-        fail(f"missing key: {path[0]!r}")
+    raise NotImplementedError
 
 
 # ======================= Ex 3: mutual recursion on a trampoline =======================
@@ -113,25 +85,11 @@ def get_path_k(data, path, ok, fail):
 # works with a constant stack depth.
 # Question to think about: do you need to build NEW continuations here?
 
-def is_even_k(n, k):
-    if n == 0:
-        return k(True)
-    return is_odd_k(n - 1, k)
-
-def is_odd_k(n, k):
-    if n == 0:
-        return k(False)
-    return is_even_k(n - 1, k)
-
 def is_even_t(n, k):
-    if n == 0:
-        return k(True)
-    return lambda: is_odd_t(n - 1, k)
+    raise NotImplementedError
 
 def is_odd_t(n, k):
-    if n == 0:
-        return k(False)
-    return lambda: is_even_t(n - 1, k)
+    raise NotImplementedError
 
 
 # ======================= Ex 4: wait_until in the scheduler =======================
@@ -142,10 +100,7 @@ def is_odd_t(n, k):
 # in a shared buffer (it must never try to take from an empty buffer).
 
 def wait_until(pred, k):
-    if pred():
-        k()
-    else:
-        pause(lambda: wait_until(pred, k))
+    raise NotImplementedError
 
 
 # ======================= Ex 5: subset sum by backtracking =======================
@@ -156,12 +111,7 @@ def wait_until(pred, k):
 # Bonus: all xs are positive, so prune as soon as the partial sum exceeds target.
 
 def subset_sums_k(xs, target, k):
-    def f(rest, cur):
-        if not rest:
-            return require(sum(cur) == target, lambda: k(cur))
-        choose(range(len(rest)), lambda i: f(rest[i + 1:], cur + (rest[i],)))
-        f([], cur)  # Skip all remaining elements
-    f(xs, ())
+    raise NotImplementedError
 
 
 # ======================= Ex 6: escape from a callback =======================
@@ -182,12 +132,7 @@ def for_each_int(tree, visit):
 # Use for_each_int + call_ec. It must STOP walking as soon as it finds one.
 
 def first_over(tree, limit):
-    def f(escape):
-        def visit(x):
-            if x > limit:
-                escape(x)
-        for_each_int(tree, visit)
-    return call_ec(f)
+    raise NotImplementedError
 
 
 # ======================= Ex 7 (bonus): explicit stack =======================
@@ -197,48 +142,8 @@ def first_over(tree, limit):
 # Hint: start from your tree_depth_k. What does each continuation remember?
 #       Turn each kind of continuation into a tagged tuple on the stack.
 
-# def tree_depth_k(tree, k):
-#     if not isinstance(tree, tuple):
-#         return k(0)
-#     assert isinstance(tree, tuple)
-#     assert len(tree) == 2
-# 
-#     tree_depth_k(tree[0], lambda dl:
-#         tree_depth_k(tree[1], lambda dr:
-#              k(1 + max(dl, dr))))
-
 def tree_depth_loop(tree):
-    stack = []
-    mode = "eval"
-    value = None
-    while True:
-        if mode == "eval":
-            if not isinstance(tree, tuple):
-                mode = "apply"
-                value = 0
-            else:
-                stack.append(("left", tree[1]))
-                tree = tree[0]
-        elif mode == "apply":
-            if not stack:
-                return value
-            tag, v = stack.pop()
-            if tag == "left":
-                # v is the right side tree here
-                mode = "eval"
-                dl = value
-                stack.append(("right", dl))
-                tree = v
-            elif tag == "right":
-                # v is the saved dl value here
-                assert isinstance(v, int)
-                dl = v
-                dr = value
-                value = 1 + max(dl, dr)
-            else:
-                assert False
-        else:
-            assert False
+    raise NotImplementedError
 
 
 # ---------------------------------------------------------------------------

@@ -58,26 +58,9 @@ while threads:
 #           so sleepers wait OUTSIDE the ready queue with a wake-up time,
 #           and run() keeps going while anything is ready OR sleeping.
 
-
 def sleep(ticks, k):
-    assert ticks >= 0
-    if ticks == 0:
-        return pause(k)
-    pause(lambda: sleep(ticks - 1, k))
+    ...  # your code here
 
-
-def counter_with_sleep(name, n, sleep_ticks=0, i=1, k=None):
-    k = k or (lambda: print(f"{name} done"))
-    if i > n:
-        return k()
-    print(f"{name}: {i}")
-    sleep(sleep_ticks, lambda: counter_with_sleep(name, n, sleep_ticks, i + 1, k))
-
-
-print("--- CPS threads (with sleep) ---")
-counter_with_sleep("A", 9)
-counter_with_sleep("B", 5, sleep_ticks=3)
-run()
 
 # ---------------------------------------------------------------------------
 # Tests for the exercise. They use your `pause`, `sleep` and `run`, with their

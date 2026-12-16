@@ -66,10 +66,7 @@ def length(xs):
     return 1 + n
 
 def length_k(xs, k):
-    if not xs:
-        return k(0)
-    _, *rest = xs
-    length_k(rest, lambda n: k(1 + n))
+    ...  # your code here
 
 
 # ======================= Drill 2 =======================
@@ -86,31 +83,10 @@ def length_k(xs, k):
 # Step B: convert it to CPS with the recipe.
 
 def flatten(tree):
-    if not tree:
-        return []
-    x, *rest = tree
-    if isinstance(x, int):
-        v = [x]
-    elif isinstance(x, list):
-        v = flatten(x)
-    else:
-        assert False
-    r = flatten(rest)
-    return v + r
+    ...  # your code here
 
 def flatten_k(tree, k):
-    if not tree:
-        return k([])
-    x, *rest = tree
-
-    def flatten_rest(v):
-        flatten_k(rest, lambda r: k(v + r))
-    if isinstance(x, int):
-        flatten_rest([x])
-    elif isinstance(x, list):
-        flatten_k(x, flatten_rest)
-    else:
-        assert False
+    ...  # your code here
 
 
 # ======================= Drill 3 =======================
@@ -140,31 +116,10 @@ def half(n):
 # Step B: convert to map_tree_k. f_k has the signature f_k(x, ok, fail).
 
 def map_tree(f, tree):
-    if not tree:
-        return []
-    x, *rest = tree
-    if isinstance(x, int):
-        v = [f(x)]
-    elif isinstance(x, list):
-        v = [map_tree(f, x)]
-    else:
-        assert False
-    r = map_tree(f, rest)
-    return v + r
+    ...  # your code here
 
 def map_tree_k(f_k, tree, ok, fail):
-    if not tree:
-        return ok([])
-    x, *rest = tree
-
-    def map_rest(v):
-        map_tree_k(f_k, rest, lambda r: ok([v] + r), fail)
-    if isinstance(x, int):
-        f_k(x, lambda r: map_rest(r), fail)
-    elif isinstance(x, list):
-        map_tree_k(f_k, x, map_rest, fail)
-    else:
-        assert False
+    ...  # your code here
 
 
 # ---------------------------------------------------------------------------

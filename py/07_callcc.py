@@ -133,29 +133,10 @@ saved(100, None)
 #       must be available again after every jump back.
 
 def first_negative(tree):
-    def walk(tree, escape):
-        for item in tree:
-            if isinstance(item, list):
-                walk(item, escape)
-            else:
-                assert isinstance(item, int)
-                if item < 0:
-                    escape(item)
-    return call_ec(lambda escape: walk(tree, escape))
-
+    ...  # your code here
 
 def count_up_k(limit, k):
-    def f_k(c, k):
-        return k((0, c))
-    out = []
-
-    def g(v):
-        x, again = v
-        out.append(x)
-        if x < limit:
-            return again((x + 1, again), lambda _: k(out))
-        return k(out)
-    return call_cc_k(f_k, g)
+    ...  # your code here
 
 
 # ---------------------------------------------------------------------------

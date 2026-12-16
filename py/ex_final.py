@@ -35,87 +35,12 @@ def trampoline(step):
 #       a sublist. If it's a sublist and nothing matches inside it, the search
 #       must carry on into the rest.
 
-# def replace_first(tree, pred, f):
-#     def helper(found, tree):
-#         # print("helper", found, tree)
-#         assert isinstance(tree, (int, list))
-#         if found:
-#             return found, tree
-#         if isinstance(tree, int):
-#             if pred(tree):
-#                 return True, f(tree)
-#             return found, tree
-#         assert isinstance(tree, list)
-#         if not tree:
-#             return found, tree
-#         x, *rest = tree
-#         found, x = helper(found, x)
-#         found, rest = helper(found, rest)
-#         return found, [x] + rest
-#     return helper(False, tree)
-
 def replace_first(tree, pred, f):
-    assert isinstance(tree, (int, list))
-    if isinstance(tree, int):
-        if pred(tree):
-            return True, f(tree)
-        return False, tree
-    assert isinstance(tree, list)
-    if not tree:
-        return False, []
-    x, *rest = tree
-    ok, x = replace_first(x, pred, f)
-    if ok:
-        return True, [x] + rest
-    ok, rest = replace_first(rest, pred, f)
-    if ok:
-        return True, [x] + rest
-    return False, [x] + rest
-
+    raise NotImplementedError
 
 def replace_first_k(tree, pred, f, found, not_found):
-    assert isinstance(tree, (int, list))
-    if isinstance(tree, int):
-        if pred(tree):
-            return found(f(tree))
-        return not_found()
-    assert isinstance(tree, list)
-    if not tree:
-        return not_found()
-    x, *rest = tree
-    return replace_first_k(x, pred, f,
-        lambda x: found([x] + rest),
-        lambda: replace_first_k(rest, pred, f,
-            lambda rest: found([x] + rest),
-            lambda: not_found(),
-        )
-    )
+    raise NotImplementedError
 
-# Example:
-#
-# [1, [3, 2], 4]
-# found0 = lambda r: print(r)
-# found1 = lambda r: found0([1] + r)
-# found2 = lambda x: found1([x] + [4])
-# found3 = lambda r: found2([3] + r)
-# found4 = lambda x: found3([x] + [])
-# found4(f(2)) = found4(20)
-#              = found3([20])
-#              = found2([3, 20])
-#              = found1([[3, 20], 4])
-#              = found0([1, [3, 20], 4])
-#              = print([1, [3, 20], 4])
-
-is_even = lambda x: x % 2 == 0
-print(replace_first([1, 2, 3, 4], is_even, lambda x: x*10))
-print(replace_first([1, [2, 3], 4], is_even, lambda x: x*10))
-print(replace_first([1, 3, 5], is_even, lambda x: x*10))
-print_found = lambda x: print(f"Found {x}")
-print_not_found = lambda: print("Not found")
-print(replace_first_k([1, 2, 3, 4], is_even, lambda x: x*10, print_found, print_not_found))
-print(replace_first_k([1, [2, 3], 4], is_even, lambda x: x*10, print_found, print_not_found))
-print(replace_first_k([1, 3, 5], is_even, lambda x: x*10, print_found, print_not_found))
-print(replace_first_k([1, [3, 2], 4], is_even, lambda x: x*10, print_found, print_not_found))
 
 # ======================= Ex B: all paths, one at a time =======================
 # A graph is a dict: node -> list of neighbours (every node is a key).
@@ -151,55 +76,12 @@ print(replace_first_k([1, [3, 2], 4], is_even, lambda x: x*10, print_found, prin
 #
 # paths_gen can't pass the deep tests (Python's stack), so they only run paths_k.
 
-# v1: for loop
-# def paths_gen(graph, start, goal):
-#     def dfs(cur, path):
-#         path.append(cur)
-#         if cur == goal:
-#             yield tuple(path)
-#         else:
-#             for nxt in graph[cur]:
-#                 if nxt in path:
-#                     continue
-#                 yield from dfs(nxt, path)
-#         path.pop() # remove current state
-#     yield from dfs(start, [])
-
-# v2: recursion, list -> tuple
 def paths_gen(graph, start, goal):
-    def dfs(cur, nxts, path):
-        if cur == goal:
-            yield path
-        else:
-            if nxts:
-                nxt, *rest = nxts
-                if nxt not in path:
-                    yield from dfs(nxt, graph[nxt], path + (nxt,))
-                yield from dfs(cur, rest, path)
-    yield from dfs(start, graph[start], (start,))
-
+    raise NotImplementedError
 
 def paths_k(graph, start, goal, found, not_found):
-    def dfs_k(cur, nxts, path, found, resume):
-        if cur == goal:
-            return found(path, resume)
-        if not nxts:
-            return resume
-        nxt, *rest = nxts
+    raise NotImplementedError
 
-        def dfs_rest():
-            return lambda: dfs_k(cur, rest, path, found, resume)
-        if nxt in path:
-            return dfs_rest
-        else:
-            return lambda: dfs_k(nxt, graph[nxt], path + (nxt,), found, dfs_rest)
-
-    return dfs_k(start, graph[start], (start,), found, not_found)
-
-    
-
-print("--- paths_gen examples ---")
-print(list(paths_gen({"a": ["b", "c"], "b": ["d"], "c": ["d"], "d": []}, "a", "d")))
 
 # ---------------------------------------------------------------------------
 # Tests — every line should say PASS.
@@ -269,6 +151,7 @@ for tree, want in A_CASES:
     ok = got == expect and tree == original and seen == first_match_prefix(original)
     report(f"replace_first_k({original})", ok,
            "" if ok else f"(got {got}, pred saw {seen}, input now {tree})")
+
 
 # ---------- Ex B ----------
 print("\nEx B: all paths, one at a time")

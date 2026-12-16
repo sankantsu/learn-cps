@@ -4,8 +4,10 @@ Learning continuation-passing style by writing code, not by reading theory.
 Each lesson is a single runnable file that explains one idea and ends with
 exercises, most of them with tests (every line should say `PASS`).
 
-The exercises are already solved in place: these are my solutions. To do them
-yourself, replace a solution with `raise NotImplementedError` and make the tests pass again.
+The lesson files have the exercises unsolved. My solutions are in `py/solutions/` and
+`js/solutions/`: complete copies of the lesson files with the exercises done and every
+test passing (`cd py && python3 solutions/07_callcc.py`). To do a lesson yourself, edit
+the file in `py/` or `js/`.
 
 ## Python (`py/`): run with `cd py && python3 <file>`
 

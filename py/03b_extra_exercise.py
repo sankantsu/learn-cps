@@ -25,20 +25,7 @@ def add_k(a, b, k):
 
 
 def sum_tree_k(tree, ok, fail):
-    assert isinstance(tree, list)
-    if not tree:
-        return ok(0)
-
-    x, *rest = tree
-
-    def then_add_rest(v):
-        sum_tree_k(rest, lambda r: add_k(v, r, ok), fail)
-    if isinstance(x, list):
-        return sum_tree_k(x, then_add_rest, fail)
-    if isinstance(x, int):
-        then_add_rest(x)
-    else:
-        return fail(f"not a number: {x!r}")
+    ...  # your code here
 
 
 # ---------------------------------------------------------------------------
@@ -55,7 +42,6 @@ def check(tree, expect, max_additions=None):
     print(f"{status}  {tree!r:32} -> {calls}  ({additions} additions)")
 
 check([1, 2, 3],                     ("ok", 6))
-check([1, [2, 3]],                     ("ok", 6))
 check([],                            ("ok", 0))
 check([[[]]],                        ("ok", 0))
 check([1, [2, [3, 4], 5], [6, 7]],   ("ok", 28))
