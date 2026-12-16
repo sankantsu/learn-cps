@@ -425,6 +425,7 @@ def test_errors(expr, must_mention):
         ("handle", 1, ("catch", "x", 1)),
         ("handle", 1, ("op", "ask", "x", "k", 1)),
         ("handle", 1, ("return", "x")),
+        ("handle", 1, ("return", 5, "x")),
         ("perform",),
     ],
     ids=[
@@ -432,6 +433,7 @@ def test_errors(expr, must_mention):
         "unknown clause kind",
         "parameters must be a list",
         "return without a body",
+        "return variable must be a name",
         "perform without an operation",
     ],
 )

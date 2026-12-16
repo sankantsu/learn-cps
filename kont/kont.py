@@ -92,7 +92,7 @@ def apply_op_k(op_name, lhs, rhs, k, fail):
 
 def apply_fn_k(fn, args, k, fail, gen):
     if isinstance(fn, Continuation):
-        if not len(args) == 1:
+        if len(args) != 1:
             e = KontError(f"expected 1 argument for a continuation, got {len(args)}")
             return fail(e)
         return fn.k(*args)

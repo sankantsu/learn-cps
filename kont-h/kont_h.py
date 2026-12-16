@@ -95,7 +95,7 @@ def apply_op_k(op_name, lhs, rhs, k, mk):
 
 def apply_fn_k(fn, args, k, mk):
     if isinstance(fn, Continuation):
-        if not len(args) == 1:
+        if len(args) != 1:
             return error(f"expected 1 argument for a continuation, got {len(args)}")
         arg = args[0]
         return fn.k(arg, k, mk)
@@ -265,24 +265,15 @@ def eval_k(expr, env, k, mk):
             handler_body = expr[1]
 
             hs = {}
-            has_return = False
+            return_clause = None
             for clause in expr[2:]:
                 if clause[0] == "return":
                     if len(clause) < 3:
                         raise KontSyntaxError("return without a body")
-
-                    has_return = True
-                    var_name = clause[1]
-                    return_body = clause[2]
-
+                    var_name, return_body = clause[1], clause[2]
                     if not check_varname(var_name):
                         raise KontSyntaxError(f"Invalid variable name {var_name}")
-
-                    def return_k(v, mk):
-                        frame, rest = mk  # pop
-                        new_env = env.copy()
-                        new_env[var_name] = v
-                        return eval_k(return_body, new_env, frame.k_out, rest)
+                    return_clause = (var_name, return_body)
                 elif clause[0] == "op":
                     eff_name = clause[1]
                     params = clause[2]
@@ -300,8 +291,18 @@ def eval_k(expr, env, k, mk):
                     )
                 else:
                     raise KontSyntaxError(f"Unknown clause {clause[0]}")
+            if return_clause is None:
+                resume = pop_mk
+            else:
+                var_name, return_body = return_clause
+
+                def resume(v, mk):
+                    frame, rest = mk  # pop
+                    new_env = env.copy()
+                    new_env[var_name] = v
+                    return eval_k(return_body, new_env, frame.k_out, rest)
+
             frame = Frame(k_out=k, handlers=hs)
-            resume = return_k if has_return else pop_mk
             return eval_k(handler_body, env, resume, (frame, mk))
         if e0 == "perform":
             if len(expr) < 2:
