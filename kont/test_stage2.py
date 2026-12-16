@@ -4,7 +4,7 @@ import tracemalloc
 
 import pytest
 
-from interp import run
+from kont import run
 
 
 def SUM(n):

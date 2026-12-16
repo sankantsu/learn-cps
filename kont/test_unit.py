@@ -8,8 +8,8 @@ import re
 
 import pytest
 
-import interp
-from interp import run
+import kont
+from kont import run
 
 UNIT = [
     ("unit literal", (), ()),
@@ -50,7 +50,7 @@ def test_unit(case):
 def test_unit_errors(expr, must_mention):
     """Unit is not a number or a function: using it as one is a built-in error,
     not a Python crash."""
-    with pytest.raises(interp.UncaughtError, match=re.escape(must_mention)):
+    with pytest.raises(kont.UncaughtError, match=re.escape(must_mention)):
         run(expr)
 
 

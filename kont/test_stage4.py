@@ -1,8 +1,8 @@
 # Stage 4 tests: generators. Run from the repo root: uv run pytest -k stage4
 import pytest
 
-import interp
-from interp import run
+import kont
+from kont import run
 
 # The language has no sequencing form, so `("let", "_", e, body)` is used to
 # "evaluate e, then body".
@@ -327,7 +327,7 @@ def test_generators(case):
 
 
 def test_uncaught_raise_from_a_generator():
-    with pytest.raises(interp.UncaughtError) as info:
+    with pytest.raises(kont.UncaughtError) as info:
         run(("next", ("generator", ("raise", 3))))
     assert info.value.value == 3
 

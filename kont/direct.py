@@ -1,6 +1,6 @@
 # Stage 1, step A: the direct-style evaluator. Frozen: later stages only
-# change the CPS evaluator in interp.py. Kept self-contained (its own copy of
-# OPS, Closure, ...) so changes in interp.py can't break it.
+# change the CPS evaluator in kont.py. Kept self-contained (its own copy of
+# OPS, Closure, ...) so changes in kont.py can't break it.
 # See README.md for the language.
 import operator
 from dataclasses import dataclass

@@ -3,10 +3,10 @@ import re
 
 import pytest
 
-import interp
-from interp import run
+import kont
+from kont import run
 
-# interp.UncaughtError is looked up inside the tests (not imported here), so
+# kont.UncaughtError is looked up inside the tests (not imported here), so
 # that stages 1-2 still run before you've defined it.
 
 
@@ -156,7 +156,7 @@ UNCAUGHT = [
 def test_uncaught(case):
     """run() turns an error nobody caught into a Python UncaughtError(value)."""
     _, expr, want = case
-    with pytest.raises(interp.UncaughtError) as info:
+    with pytest.raises(kont.UncaughtError) as info:
         run(expr)
     assert info.value.value == want
 
@@ -174,5 +174,5 @@ def test_uncaught_builtin_error_message(expr, must_mention):
     """Uncaught built-in errors become UncaughtError too, and the message says
     what went wrong (the variable's name, the value that isn't a function,
     the operator)."""
-    with pytest.raises(interp.UncaughtError, match=re.escape(must_mention)):
+    with pytest.raises(kont.UncaughtError, match=re.escape(must_mention)):
         run(expr)

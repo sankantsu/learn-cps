@@ -15,7 +15,7 @@ written *in* the language never need to be rewritten in CPS by hand.
 
 ## Files
 
-- `interp.py`: the CPS evaluator. It grows with every stage. Tests only use its
+- `kont.py`: the CPS evaluator. It grows with every stage. Tests only use its
   `run(expr, env)` function, so its internals can change freely.
 - `direct.py`: the direct-style evaluator from stage 1, frozen, kept for comparison.
 - `test_stage<N>.py`: the tests for each stage. All stages are re-run every time,
@@ -25,7 +25,7 @@ Run the tests from the repository root with `uv run pytest`, or with plain `pyte
 if you have it installed. Add `-k stage1` to run one stage.
 Each finished stage is tagged in git (`stage1`, `stage2`, ...), so
 `git diff stage1 stage2 -- py/interpreter/interp.py` shows what a feature cost.
-(The stage tags predate the move to `kont/`: they use the old path, `py/interpreter/`.)
+(The stage tags predate the move to `kont/`: they use the old paths, `py/interpreter/` and `interp.py`.)
 
 ## The language
 
@@ -67,7 +67,7 @@ closure remembers the env where its `fn` was evaluated, not the env where it's c
 - **Step A:** `evaluate(expr, env)` in direct style (`direct.py`). It's one big if/elif
   on the kind of expression. Write it in ANF (name every recursive result) so
   step B is mechanical.
-- **Step B:** `eval_k(expr, env, k)` in CPS (`interp.py`): the same cases, converted with the
+- **Step B:** `eval_k(expr, env, k)` in CPS (`kont.py`): the same cases, converted with the
   recipe from lesson 03c. The interesting cases are `call` (evaluating a *list* of arguments in
   CPS) and applying a closure. `eval_k` must never fall back to the direct-style evaluator.
 
@@ -120,7 +120,7 @@ Errors the interpreter itself detects become language errors too, so a `try` can
 Their value is up to you, e.g. a message string. The tests don't look at it.
 
 `run()` must turn an error that nobody caught into a Python exception: define
-`class UncaughtError(Exception)` in `interp.py`, with the raised value in its `.value`
+`class UncaughtError(Exception)` in `kont.py`, with the raised value in its `.value`
 attribute. For built-in errors, its message must say what went wrong, such as the variable's name.
 
 How to build it: lesson 03's second continuation. `eval_k` gets one more parameter, the

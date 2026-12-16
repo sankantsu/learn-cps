@@ -1,7 +1,7 @@
 # Stage 5 tests: call/cc. Run from the repo root: uv run pytest -k stage5
 import pytest
 
-from interp import run
+from kont import run
 
 # As in stage 4, `("let", "_", e, body)` means "evaluate e, then body".
 

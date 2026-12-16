@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import pytest
 
 import direct
-import interp
+import kont
 
 
 def FACT(n):
@@ -153,16 +153,16 @@ def test_direct(case):
 @pytest.mark.parametrize("case", STAGE1_K, ids=label)
 def test_cps(case):
     _, expr, want = case
-    check(interp.run, expr, want)
+    check(kont.run, expr, want)
 
 
 def test_cps_does_not_use_direct():
     """A CPS evaluator must not hand any part of the program (e.g. a function
     body) to the direct-style one."""
-    assert not hasattr(interp, "evaluate")
+    assert not hasattr(kont, "evaluate")
     borrowed = [
         name
-        for name, v in vars(interp).items()
+        for name, v in vars(kont).items()
         if v is direct or getattr(v, "__module__", None) == "direct"
     ]
-    assert borrowed == [], f"interp.py uses direct.py: {borrowed}"
+    assert borrowed == [], f"kont.py uses direct.py: {borrowed}"
