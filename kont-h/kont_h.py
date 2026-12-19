@@ -224,7 +224,10 @@ def eval_k(expr, env, k, mk):
     if e0 == "if":
 
         def cond_k(cond, mk):
-            return eval_k(expr[2] if cond else expr[3], env, k, mk)
+            if cond:
+                return eval_k(expr[2], env, k, mk)
+            else:
+                return eval_k(expr[3], env, k, mk)
 
         return eval_k(expr[1], env, cond_k, mk)
     if e0 == "let":
@@ -245,6 +248,7 @@ def eval_k(expr, env, k, mk):
         new_env = env.copy()
 
         def then_k(fn, mk):
+            assert isinstance(fn, Closure)
             new_env[fn_name] = fn
             return eval_k(expr[3], new_env, k, mk)
 
