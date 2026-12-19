@@ -170,19 +170,19 @@ def make_clauses(clause_exprs, env):
     Returns (clauses, return_clause); return_clause is (var_name, body) or None."""
     clauses = {}
     return_clause = None
-    for clause in clause_exprs:
-        if clause[0] == "return":
-            if len(clause) < 3:
+    for clause_expr in clause_exprs:
+        if clause_expr[0] == "return":
+            if len(clause_expr) < 3:
                 raise KontSyntaxError("return without a body")
-            var_name, return_body = clause[1], clause[2]
+            var_name, return_body = clause_expr[1], clause_expr[2]
             if not check_varname(var_name):
                 raise KontSyntaxError(f"Invalid variable name {var_name}")
             return_clause = (var_name, return_body)
-        elif clause[0] == "op":
-            op_name = clause[1]
-            params = clause[2]
-            cont_name = clause[3]
-            body = clause[4]
+        elif clause_expr[0] == "op":
+            op_name = clause_expr[1]
+            params = clause_expr[2]
+            cont_name = clause_expr[3]
+            body = clause_expr[4]
 
             if not isinstance(params, list):
                 raise KontSyntaxError("parameters must be a list")
@@ -194,7 +194,7 @@ def make_clauses(clause_exprs, env):
                 cont_name=cont_name,
             )
         else:
-            raise KontSyntaxError(f"Unknown clause {clause[0]}")
+            raise KontSyntaxError(f"Unknown clause {clause_expr[0]}")
     return clauses, return_clause
 
 
