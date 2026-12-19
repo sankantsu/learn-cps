@@ -5,7 +5,7 @@
 import operator
 from dataclasses import dataclass
 
-OPS = {
+BINOPS = {
     "+": operator.add,
     "-": operator.sub,
     "*": operator.mul,
@@ -45,7 +45,9 @@ def check_eval_input(expr, env) -> bool:
 
 def check_varname(var_name: str) -> bool:
     return (
-        isinstance(var_name, str) and var_name not in OPS and var_name not in KEYWORDS
+        isinstance(var_name, str)
+        and var_name not in BINOPS
+        and var_name not in KEYWORDS
     )
 
 
@@ -62,7 +64,7 @@ class Continuation:
 
 
 @dataclass(eq=False)
-class Handler:
+class Clause:
     params: list
     body: object
     env: dict
@@ -72,25 +74,25 @@ class Handler:
 @dataclass
 class Frame:
     k_out: object
-    handlers: dict[str, Handler]
+    clauses: dict[str, Clause]
 
 
-def apply_op_k(op_name, lhs, rhs, k, mk):
-    assert op_name in OPS
-    if op_name in ("+", "-", "*", "<"):
+def apply_binop_k(binop, lhs, rhs, k, mk):
+    assert binop in BINOPS
+    if binop in ("+", "-", "*", "<"):
         # Both operands should be int
         if type(lhs) is not int:
-            return error(f"got an unexpected argument {lhs} for an operator {op_name}")
+            return error(f"got an unexpected argument {lhs} for an operator {binop}")
         if type(rhs) is not int:
-            return error(f"got an unexpected argument {rhs} for an operator {op_name}")
-    elif op_name == "==":
+            return error(f"got an unexpected argument {rhs} for an operator {binop}")
+    elif binop == "==":
         # Prevent "1 == True" to be true
         if type(lhs) is not type(rhs):
             return k(False, mk)
     else:
         assert False
-    op = OPS[op_name]
-    return k(op(lhs, rhs), mk)
+    fn = BINOPS[binop]
+    return k(fn(lhs, rhs), mk)
 
 
 def apply_fn_k(fn, args, k, mk):
@@ -106,45 +108,45 @@ def apply_fn_k(fn, args, k, mk):
     return eval_k(fn.body, {**fn.env, **dict(zip(fn.params, args))}, k, mk)
 
 
-def search_frame(eff_name, mk):
-    saved_mk = ()
+def search_frame(op_name, mk):
+    inner = ()
     while mk:
-        frame, mk = mk
-        if eff_name in frame.handlers:
-            return frame, saved_mk, mk
-        saved_mk = (frame, saved_mk)
-    return None, saved_mk, mk
+        frame, outer = mk
+        if op_name in frame.clauses:
+            return frame, inner, outer
+        inner = (frame, inner)
+        mk = outer
+    return None, inner, mk
 
 
-def push_frames(saved_mk, mk):
-    while saved_mk:
-        frame, saved_mk = saved_mk
+def push_frames(inner, mk):
+    while inner:
+        frame, inner = inner
         mk = (frame, mk)
     return mk
 
 
-def handle_effect_k(eff_name, env, args, k, mk):
-    frame, saved_mk, mk = search_frame(eff_name, mk)
+def bind(clause, args, k):
+    env = {**clause.env, clause.cont_name: k}
+    return {**env, **dict(zip(clause.params, args))}
+
+
+def perform_k(op_name, args, k, mk):
+    frame, inner, outer = search_frame(op_name, mk)
     if not frame:
-        return error(f"Unhandled effect {eff_name}")
+        return error(f"Unhandled effect {op_name}")
 
-    hs = frame.handlers
-    h = hs[eff_name]
-    assert isinstance(h, Handler)
+    clause = frame.clauses[op_name]
 
-    if len(h.params) != len(args):
-        return error(f"expected {len(h.params)} arguments, got {len(args)}")
+    if len(clause.params) != len(args):
+        return error(f"expected {len(clause.params)} arguments, got {len(args)}")
 
-    def cont(v, k2, mk):
-        frame = Frame(k_out=k2, handlers=hs)
-        mk = (frame, mk)
-        mk = push_frames(saved_mk, mk)
-        return lambda: k(v, mk)
+    def resume(v, k_caller, mk_caller):
+        new_frame = Frame(k_out=k_caller, clauses=frame.clauses)
+        return lambda: k(v, push_frames(inner, (new_frame, mk_caller)))
 
-    new_env = h.env.copy()
-    new_env[h.cont_name] = Continuation(cont)
-
-    return eval_k(h.body, {**new_env, **dict(zip(h.params, args))}, frame.k_out, mk)
+    env = bind(clause, args, Continuation(resume))
+    return eval_k(clause.body, env, frame.k_out, outer)
 
 
 def eval_list_k(lst, env, k, mk, elst=()):
@@ -159,8 +161,54 @@ def eval_list_k(lst, env, k, mk, elst=()):
 
 
 def pop_mk(v, mk):
-    frame, rest = mk
-    return frame.k_out(v, rest)
+    frame, outer = mk
+    return frame.k_out(v, outer)
+
+
+def make_clauses(clause_exprs, env):
+    """Build Clause objects from the clause ASTs.
+    Returns (clauses, return_clause); return_clause is (var_name, body) or None."""
+    clauses = {}
+    return_clause = None
+    for clause_expr in clause_exprs:
+        if clause_expr[0] == "return":
+            if len(clause_expr) < 3:
+                raise KontSyntaxError("return without a body")
+            var_name, return_body = clause_expr[1], clause_expr[2]
+            if not check_varname(var_name):
+                raise KontSyntaxError(f"Invalid variable name {var_name}")
+            return_clause = (var_name, return_body)
+        elif clause_expr[0] == "op":
+            op_name = clause_expr[1]
+            params = clause_expr[2]
+            cont_name = clause_expr[3]
+            body = clause_expr[4]
+
+            if not isinstance(params, list):
+                raise KontSyntaxError("parameters must be a list")
+
+            clauses[op_name] = Clause(
+                params=params,
+                body=body,
+                env=env,
+                cont_name=cont_name,
+            )
+        else:
+            raise KontSyntaxError(f"Unknown clause {clause_expr[0]}")
+    return clauses, return_clause
+
+
+def make_return_k(return_clause, env):
+    """Build the continuation for when the handle body returns a value."""
+    if return_clause is None:
+        return pop_mk
+    var_name, return_body = return_clause
+
+    def return_k(v, mk):
+        frame, outer = mk
+        return eval_k(return_body, {**env, var_name: v}, frame.k_out, outer)
+
+    return return_k
 
 
 def eval_k(expr, env, k, mk):
@@ -192,17 +240,17 @@ def eval_k(expr, env, k, mk):
         raise KontSyntaxError
 
     # Operator
-    if e0 in OPS:
+    if e0 in BINOPS:
         if not len(expr) == 3:
             raise KontSyntaxError(f"{len(expr) - 1} arguments given to operator {e0}")
-        op_name = e0
+        binop = e0
         return eval_k(
             expr[1],
             env,
             lambda lhs, mk: eval_k(
                 expr[2],
                 env,
-                lambda rhs, mk: lambda: apply_op_k(op_name, lhs, rhs, k, mk),
+                lambda rhs, mk: lambda: apply_binop_k(binop, lhs, rhs, k, mk),
                 mk,
             ),
             mk,
@@ -224,12 +272,12 @@ def eval_k(expr, env, k, mk):
         if not check_varname(var_name):
             raise KontSyntaxError(f"Invalid variable name {var_name}")
 
-        def resume(e, mk):
+        def then_k(e, mk):
             new_env = env.copy()
             new_env[var_name] = e
             return eval_k(expr[3], new_env, k, mk)
 
-        return eval_k(expr[2], env, resume, mk)
+        return eval_k(expr[2], env, then_k, mk)
     if e0 == "letrec":
         fn_name = expr[1]
         if not check_varname(fn_name):
@@ -238,19 +286,19 @@ def eval_k(expr, env, k, mk):
             raise KontSyntaxError("letrec should define a function")
         new_env = env.copy()
 
-        def resume(fn, mk):
+        def then_k(fn, mk):
             assert isinstance(fn, Closure)
             new_env[fn_name] = fn
             return eval_k(expr[3], new_env, k, mk)
 
-        return eval_k(expr[2], new_env, resume, mk)
+        return eval_k(expr[2], new_env, then_k, mk)
     if e0 == "fn":
         params = expr[1]
         body = expr[2]
         return lambda: k(Closure(params, body, env), mk)
     if e0 == "call":
 
-        def resume(fn, mk):
+        def then_k(fn, mk):
             return eval_list_k(
                 expr[2:],
                 env,
@@ -258,61 +306,24 @@ def eval_k(expr, env, k, mk):
                 mk,
             )
 
-        return eval_k(expr[1], env, resume, mk)
+        return eval_k(expr[1], env, then_k, mk)
     if e0 == "handle":
         if len(expr) < 2:
             raise KontSyntaxError("handle without a body")
-        handler_body = expr[1]
-
-        hs = {}
-        return_clause = None
-        for clause in expr[2:]:
-            if clause[0] == "return":
-                if len(clause) < 3:
-                    raise KontSyntaxError("return without a body")
-                var_name, return_body = clause[1], clause[2]
-                if not check_varname(var_name):
-                    raise KontSyntaxError(f"Invalid variable name {var_name}")
-                return_clause = (var_name, return_body)
-            elif clause[0] == "op":
-                eff_name = clause[1]
-                params = clause[2]
-                cont_name = clause[3]
-                body = clause[4]
-
-                if not isinstance(params, list):
-                    raise KontSyntaxError("parameters must be a list")
-
-                hs[eff_name] = Handler(
-                    params=params,
-                    body=body,
-                    env=env,
-                    cont_name=cont_name,
-                )
-            else:
-                raise KontSyntaxError(f"Unknown clause {clause[0]}")
-        if return_clause is None:
-            resume = pop_mk
-        else:
-            var_name, return_body = return_clause
-
-            def resume(v, mk):
-                frame, rest = mk  # pop
-                new_env = env.copy()
-                new_env[var_name] = v
-                return eval_k(return_body, new_env, frame.k_out, rest)
-
-        frame = Frame(k_out=k, handlers=hs)
-        return eval_k(handler_body, env, resume, (frame, mk))
+        body = expr[1]
+        clauses, return_clause = make_clauses(expr[2:], env)
+        return_k = make_return_k(return_clause, env)
+        frame = Frame(k_out=k, clauses=clauses)
+        return eval_k(body, env, return_k, (frame, mk))
     if e0 == "perform":
         if len(expr) < 2:
             raise KontSyntaxError("perform without an operation")
-        eff_name = expr[1]
+        op_name = expr[1]
         args = expr[2:]
         return eval_list_k(
             args,
             env,
-            lambda args, mk: handle_effect_k(eff_name, env, args, k, mk),
+            lambda args, mk: perform_k(op_name, args, k, mk),
             mk,
         )
     assert False
