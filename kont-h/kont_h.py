@@ -109,19 +109,19 @@ def apply_fn_k(fn, args, k, mk):
 
 
 def search_frame(op_name, mk):
-    saved_mk = ()
+    inner = ()
     while mk:
         frame, outer = mk
         if op_name in frame.clauses:
-            return frame, saved_mk, outer
-        saved_mk = (frame, saved_mk)
+            return frame, inner, outer
+        inner = (frame, inner)
         mk = outer
-    return None, saved_mk, mk
+    return None, inner, mk
 
 
-def push_frames(saved_mk, mk):
-    while saved_mk:
-        frame, saved_mk = saved_mk
+def push_frames(inner, mk):
+    while inner:
+        frame, inner = inner
         mk = (frame, mk)
     return mk
 
@@ -132,7 +132,7 @@ def bind(clause, args, k):
 
 
 def perform_k(op_name, args, k, mk):
-    frame, saved_mk, outer = search_frame(op_name, mk)
+    frame, inner, outer = search_frame(op_name, mk)
     if not frame:
         return error(f"Unhandled effect {op_name}")
 
@@ -143,7 +143,7 @@ def perform_k(op_name, args, k, mk):
 
     def resume(v, k_caller, mk_caller):
         new_frame = Frame(k_out=k_caller, clauses=frame.clauses)
-        return lambda: k(v, push_frames(saved_mk, (new_frame, mk_caller)))
+        return lambda: k(v, push_frames(inner, (new_frame, mk_caller)))
 
     env = bind(clause, args, Continuation(resume))
     return eval_k(clause.body, env, frame.k_out, outer)
