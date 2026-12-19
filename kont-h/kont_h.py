@@ -58,7 +58,7 @@ class Closure:
 
 @dataclass(eq=False)
 class Continuation:
-    resume: object
+    k: object
 
 
 @dataclass(eq=False)
@@ -98,7 +98,7 @@ def apply_fn_k(fn, args, k, mk):
         if len(args) != 1:
             return error(f"expected 1 argument for a continuation, got {len(args)}")
         arg = args[0]
-        return fn.resume(arg, k, mk)
+        return fn.k(arg, k, mk)
     if not isinstance(fn, Closure):
         return error(f"calling a non-function {fn}")
     if len(fn.params) != len(args):
