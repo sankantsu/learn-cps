@@ -1,7 +1,5 @@
-# The Kont-H evaluator: Kont's core (stages 1-2, unit, and stage 3's error
-# checks) with no try/raise, generators or call/cc. See README.md.
-# Tests only call run(expr, env) and catch KontError, so everything else here
-# can change freely.
+# Kont-H: a small language with effect handlers, run by a CPS interpreter.
+# See README.md for the language.
 import operator
 from dataclasses import dataclass
 
@@ -13,15 +11,7 @@ BINOPS = {
     "==": operator.eq,
 }
 
-KEYWORDS = {
-    "if",
-    "let",
-    "letrec",
-    "fn",
-    "call",
-    "handle",
-    "perform",
-}
+KEYWORDS = {"if", "let", "letrec", "fn", "call", "handle", "perform"}
 
 
 class KontSyntaxError(Exception):
@@ -30,12 +20,10 @@ class KontSyntaxError(Exception):
 
 class KontError(Exception):
     """A run-time error in the program: an unbound variable, calling a
-    non-function, an unhandled operation, ... Fatal for now."""
+    non-function, an unhandled operation, ..."""
 
 
 def error(message):
-    # Every run-time error goes through here, so that making them catchable
-    # later (by performing an operation instead) is a change in one place.
     raise KontError(message)
 
 
@@ -78,21 +66,13 @@ class Frame:
 
 
 def apply_binop_k(binop, lhs, rhs, k, mk):
-    assert binop in BINOPS
-    if binop in ("+", "-", "*", "<"):
-        # Both operands should be int
-        if type(lhs) is not int:
-            return error(f"got an unexpected argument {lhs} for an operator {binop}")
-        if type(rhs) is not int:
-            return error(f"got an unexpected argument {rhs} for an operator {binop}")
-    elif binop == "==":
-        # Prevent "1 == True" to be true
-        if type(lhs) is not type(rhs):
-            return k(False, mk)
-    else:
-        assert False
-    fn = BINOPS[binop]
-    return k(fn(lhs, rhs), mk)
+    if binop == "==":
+        # Values of different types are never equal (so 1 == True is false)
+        return k(type(lhs) is type(rhs) and lhs == rhs, mk)
+    for arg in (lhs, rhs):
+        if type(arg) is not int:
+            return error(f"got an unexpected argument {arg} for an operator {binop}")
+    return k(BINOPS[binop](lhs, rhs), mk)
 
 
 def apply_fn_k(fn, args, k, mk):
@@ -179,20 +159,10 @@ def make_clauses(clause_exprs, env):
                 raise KontSyntaxError(f"Invalid variable name {var_name}")
             return_clause = (var_name, return_body)
         elif clause_expr[0] == "op":
-            op_name = clause_expr[1]
-            params = clause_expr[2]
-            cont_name = clause_expr[3]
-            body = clause_expr[4]
-
+            _, op_name, params, cont_name, body = clause_expr
             if not isinstance(params, list):
                 raise KontSyntaxError("parameters must be a list")
-
-            clauses[op_name] = Clause(
-                params=params,
-                body=body,
-                env=env,
-                cont_name=cont_name,
-            )
+            clauses[op_name] = Clause(params, body, env, cont_name)
         else:
             raise KontSyntaxError(f"Unknown clause {clause_expr[0]}")
     return clauses, return_clause
@@ -215,14 +185,8 @@ def eval_k(expr, env, k, mk):
     assert callable(k)
     if not check_eval_input(expr, env):
         raise KontSyntaxError("Invalid program or environment")
-    # Integer
-    if isinstance(expr, int) and not isinstance(expr, bool):
-        return lambda: k(expr, mk)
-    # Bool
-    if isinstance(expr, bool):
-        return lambda: k(expr, mk)
-    # Unit
-    if expr == ():
+    # Literals: int, bool and unit
+    if isinstance(expr, (int, bool)) or expr == ():
         return lambda: k(expr, mk)
     # Variable
     if isinstance(expr, str):
@@ -232,9 +196,7 @@ def eval_k(expr, env, k, mk):
         if var_name not in env:
             return error(f"unbound variable {var_name}")
         return lambda: k(env[var_name], mk)
-    ### Compound
-    if not isinstance(expr, tuple):
-        raise KontSyntaxError(f"Invalid expression {expr}")
+    # Compound (check_eval_input guarantees a non-empty tuple here)
     e0 = expr[0]
     if not isinstance(e0, str):
         raise KontSyntaxError
@@ -261,10 +223,7 @@ def eval_k(expr, env, k, mk):
     if e0 == "if":
 
         def cond_k(cond, mk):
-            if cond:
-                return eval_k(expr[2], env, k, mk)
-            else:
-                return eval_k(expr[3], env, k, mk)
+            return eval_k(expr[2] if cond else expr[3], env, k, mk)
 
         return eval_k(expr[1], env, cond_k, mk)
     if e0 == "let":
@@ -273,9 +232,7 @@ def eval_k(expr, env, k, mk):
             raise KontSyntaxError(f"Invalid variable name {var_name}")
 
         def then_k(e, mk):
-            new_env = env.copy()
-            new_env[var_name] = e
-            return eval_k(expr[3], new_env, k, mk)
+            return eval_k(expr[3], {**env, var_name: e}, k, mk)
 
         return eval_k(expr[2], env, then_k, mk)
     if e0 == "letrec":
@@ -287,15 +244,12 @@ def eval_k(expr, env, k, mk):
         new_env = env.copy()
 
         def then_k(fn, mk):
-            assert isinstance(fn, Closure)
             new_env[fn_name] = fn
             return eval_k(expr[3], new_env, k, mk)
 
         return eval_k(expr[2], new_env, then_k, mk)
     if e0 == "fn":
-        params = expr[1]
-        body = expr[2]
-        return lambda: k(Closure(params, body, env), mk)
+        return lambda: k(Closure(expr[1], expr[2], env), mk)
     if e0 == "call":
 
         def then_k(fn, mk):
