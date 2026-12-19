@@ -196,7 +196,8 @@ def eval_k(expr, env, k, mk):
         if var_name not in env:
             return error(f"unbound variable {var_name}")
         return lambda: k(env[var_name], mk)
-    # Compound (check_eval_input guarantees a non-empty tuple here)
+    # Compound
+    assert isinstance(expr, tuple)
     e0 = expr[0]
     if not isinstance(e0, str):
         raise KontSyntaxError
