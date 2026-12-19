@@ -254,7 +254,9 @@ def eval_k(expr, env, k, mk):
 
         return eval_k(expr[2], new_env, then_k, mk)
     if e0 == "fn":
-        return lambda: k(Closure(expr[1], expr[2], env), mk)
+        params = expr[1]
+        body = expr[2]
+        return lambda: k(Closure(params, body, env), mk)
     if e0 == "call":
 
         def then_k(fn, mk):
