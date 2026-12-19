@@ -5,7 +5,7 @@
 import operator
 from dataclasses import dataclass
 
-OPS = {
+BINOPS = {
     "+": operator.add,
     "-": operator.sub,
     "*": operator.mul,
@@ -45,7 +45,9 @@ def check_eval_input(expr, env) -> bool:
 
 def check_varname(var_name: str) -> bool:
     return (
-        isinstance(var_name, str) and var_name not in OPS and var_name not in KEYWORDS
+        isinstance(var_name, str)
+        and var_name not in BINOPS
+        and var_name not in KEYWORDS
     )
 
 
@@ -75,22 +77,22 @@ class Frame:
     clauses: dict[str, Clause]
 
 
-def apply_op_k(op_name, lhs, rhs, k, mk):
-    assert op_name in OPS
-    if op_name in ("+", "-", "*", "<"):
+def apply_binop_k(binop, lhs, rhs, k, mk):
+    assert binop in BINOPS
+    if binop in ("+", "-", "*", "<"):
         # Both operands should be int
         if type(lhs) is not int:
-            return error(f"got an unexpected argument {lhs} for an operator {op_name}")
+            return error(f"got an unexpected argument {lhs} for an operator {binop}")
         if type(rhs) is not int:
-            return error(f"got an unexpected argument {rhs} for an operator {op_name}")
-    elif op_name == "==":
+            return error(f"got an unexpected argument {rhs} for an operator {binop}")
+    elif binop == "==":
         # Prevent "1 == True" to be true
         if type(lhs) is not type(rhs):
             return k(False, mk)
     else:
         assert False
-    op = OPS[op_name]
-    return k(op(lhs, rhs), mk)
+    fn = BINOPS[binop]
+    return k(fn(lhs, rhs), mk)
 
 
 def apply_fn_k(fn, args, k, mk):
@@ -238,17 +240,17 @@ def eval_k(expr, env, k, mk):
         raise KontSyntaxError
 
     # Operator
-    if e0 in OPS:
+    if e0 in BINOPS:
         if not len(expr) == 3:
             raise KontSyntaxError(f"{len(expr) - 1} arguments given to operator {e0}")
-        op_name = e0
+        binop = e0
         return eval_k(
             expr[1],
             env,
             lambda lhs, mk: eval_k(
                 expr[2],
                 env,
-                lambda rhs, mk: lambda: apply_op_k(op_name, lhs, rhs, k, mk),
+                lambda rhs, mk: lambda: apply_binop_k(binop, lhs, rhs, k, mk),
                 mk,
             ),
             mk,
